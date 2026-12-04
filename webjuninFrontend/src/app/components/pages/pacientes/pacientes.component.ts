@@ -151,7 +151,8 @@ export class PacientesComponent implements OnInit {
   avisoCorreccionVisible: boolean = false;
 
   puedeCorregir(datos: Paciente): boolean {
-    return !!datos.id_paciente && this.pacientesConCorreccionAprobada.has(datos.id_paciente);
+    // El id llega como texto (BIGINT) o número según el origen: se compara como número.
+    return !!datos.id_paciente && this.pacientesConCorreccionAprobada.has(Number(datos.id_paciente));
   }
 
   private cargarCorreccionesAprobadas(): void {

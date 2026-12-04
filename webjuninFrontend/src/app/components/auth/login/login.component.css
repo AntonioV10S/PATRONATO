@@ -1,0 +1,149 @@
+/* Colores institucionales (verde del GAD Junín, igual que los reportes PDF) */
+:host {
+    --verde-oscuro: #1b5e20;
+    --verde: #2e7d32;
+    --verde-claro: #4caf50;
+    display: block;
+}
+
+.login-pagina {
+    display: flex;
+    min-height: 100vh;
+    background: #f4f7f4;
+}
+
+/* ---------- Panel institucional ---------- */
+.panel-institucional {
+    flex: 1 1 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 3.5rem 4rem 2rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.12) 0, rgba(255, 255, 255, 0) 40%),
+        radial-gradient(circle at 10% 90%, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(150deg, var(--verde-oscuro) 0%, var(--verde) 55%, #388e3c 100%);
+}
+
+/* Ilustración de familia como marca de agua */
+.marca-agua {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(78%, 34rem);
+    transform: translate(-50%, -52%);
+    opacity: 0.22;
+    pointer-events: none;
+    user-select: none;
+}
+
+.panel-pie {
+    position: relative;
+    font-size: 0.8rem;
+    opacity: 0.75;
+}
+
+/* ---------- Formulario ---------- */
+.panel-formulario {
+    flex: 1 1 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+}
+
+.tarjeta {
+    width: 100%;
+    max-width: 27rem;
+    background: #fff;
+    border-radius: 20px;
+    padding: 2.5rem 2.25rem 2rem;
+    box-shadow: 0 10px 40px rgba(27, 94, 32, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.logo {
+    height: 72px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.tarjeta h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #1f2d1f;
+    margin: 1.25rem 0 0.25rem;
+}
+
+.indicacion {
+    color: #6b7280;
+    margin: 0;
+}
+
+.field label {
+    display: block;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.4rem;
+}
+
+.enlace {
+    color: var(--verde);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.enlace:hover {
+    text-decoration: underline;
+}
+
+:host ::ng-deep .boton-ingresar.p-button {
+    padding: 0.85rem 1rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    border-radius: 10px;
+    background: var(--verde);
+    border-color: var(--verde);
+}
+
+:host ::ng-deep .boton-ingresar.p-button:enabled:hover {
+    background: var(--verde-oscuro);
+    border-color: var(--verde-oscuro);
+}
+
+:host ::ng-deep .p-inputtext {
+    border-radius: 10px;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.nota-seguridad {
+    margin: 1.5rem 0 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.pasos {
+    padding-left: 1.25rem;
+    line-height: 1.6;
+}
+
+.pasos li {
+    margin-bottom: 0.5rem;
+}
+
+/* ---------- Pantallas pequeñas ---------- */
+@media (max-width: 960px) {
+    .panel-institucional {
+        display: none;
+    }
+
+    .panel-formulario {
+        background: linear-gradient(160deg, var(--verde-oscuro) 0%, var(--verde) 100%);
+    }
+}

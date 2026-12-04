@@ -1,0 +1,325 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card px-4 py-4 md:px-6 md:py-6">
+
+      <p-toast></p-toast>
+
+      <!-- ENCABEZADO -->
+      <div class="flex align-items-center gap-3 mb-4">
+        <div class="flex align-items-center justify-content-center border-circle" style="width: 3rem; height: 3rem; background: #E8F5E9;">
+          <i class="pi pi-heart-fill text-xl" style="color: #2E7D32;"></i>
+        </div>
+        <div>
+          <h5 class="m-0">Historia Clínica</h5>
+          <span class="text-500 text-sm">Rehabilitación Física</span>
+        </div>
+      </div>
+
+      <!-- FIRMA DIGITAL PENDIENTE: el profesional aún no creó su llave -->
+      <div *ngIf="firmaPendiente" class="flex flex-column md:flex-row md:align-items-center justify-content-between gap-3 border-round p-3 mb-4"
+           style="background: var(--yellow-50); border: 1px solid var(--yellow-300);">
+        <div class="flex align-items-start gap-2">
+          <i class="pi pi-key text-xl text-yellow-700 mt-1"></i>
+          <div>
+            <div class="font-medium">Aún no tiene firma digital</div>
+            <small class="text-700">Para registrar consultas debe crear su firma (toma menos de un minuto). Solo usted tendrá el archivo de firma.</small>
+          </div>
+        </div>
+        <button pButton pRipple label="Crear mi firma" icon="pi pi-arrow-right" iconPos="right" class="p-button-sm flex-shrink-0" (click)="irAMiCuenta()"></button>
+      </div>
+
+      <!-- BÚSQUEDA DE PACIENTE -->
+      <div class="surface-card border-1 surface-border border-round p-4 mb-4">
+        <label for="cedulaBuscar" class="block font-medium mb-2">Buscar paciente por cédula</label>
+        <div class="flex align-items-center gap-2">
+          <span class="p-input-icon-left flex-1">
+            <i class="pi pi-search"></i>
+            <input type="text" pInputText id="cedulaBuscar" [(ngModel)]="busquedaCedula"
+                   (keyup.enter)="buscarPaciente()" placeholder="Ej: 1312345678" class="w-full" />
+          </span>
+          <button pButton pRipple label="Buscar" icon="pi pi-search" [loading]="buscandoPaciente" (click)="buscarPaciente()"></button>
+        </div>
+      </div>
+
+      <!-- TARJETA DEL PACIENTE ENCONTRADO -->
+      <div *ngIf="pacienteActivo" class="surface-card border-1 surface-border border-round p-4 mb-4">
+        <div class="flex flex-column xl:flex-row justify-content-between align-items-start xl:align-items-center gap-3">
+          <div class="flex align-items-center gap-3">
+            <div class="flex align-items-center justify-content-center border-circle flex-shrink-0" style="width: 3.5rem; height: 3.5rem; background: #2E7D32;">
+              <i class="pi pi-user text-white text-2xl"></i>
+            </div>
+            <div>
+              <div class="text-lg font-semibold">{{ pacienteActivo.apellidos }} {{ pacienteActivo.nombres }}</div>
+              <div class="text-500 text-sm">
+                {{ pacienteActivo.edad }} años · {{ pacienteActivo.sexo }}
+                <p-tag *ngIf="pacienteActivo.grupo_a_prioritaria && pacienteActivo.grupo_a_prioritaria !== 'Ninguno'"
+                       [value]="pacienteActivo.grupo_a_prioritaria" severity="warning" class="ml-2"></p-tag>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 w-full xl:w-auto">
+            <button pButton pRipple label="Antecedentes" icon="pi pi-clipboard" class="p-button-outlined flex-1 xl:flex-none" (click)="verAntecedentes()"></button>
+            <button pButton pRipple label="Imprimir Historial" icon="pi pi-print" class="p-button-outlined flex-1 xl:flex-none" (click)="imprimirHistorial()"></button>
+            <button pButton pRipple label="Nueva Consulta" icon="pi pi-plus" class="p-button-success flex-1 xl:flex-none" (click)="abrirNuevaConsulta()"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diálogo: resumen de antecedentes del paciente -->
+      <p-dialog [(visible)]="antecedentesDialog" [style]="{width:'600px'}" header="Antecedentes del Paciente" [modal]="true">
+        <ng-template pTemplate="content">
+          <div *ngIf="cargandoAntecedentes" class="text-center py-4"><i class="pi pi-spin pi-spinner text-3xl"></i></div>
+          <div *ngIf="!cargandoAntecedentes && detallePaciente">
+            <div *ngIf="detallePaciente.examen_fisicos?.length">
+              <h6>Examen Físico General</h6>
+              <p *ngFor="let e of detallePaciente.examen_fisicos">
+                Miembros superiores: {{ e.miembros_superiores || '—' }}<br>
+                Miembros inferiores: {{ e.miembros_inferiores || '—' }}
+              </p>
+            </div>
+            <div *ngIf="!detallePaciente.examen_fisicos?.length" class="text-500"><p>Sin examen físico registrado.</p></div>
+
+            <div *ngIf="detallePaciente.antecedentes_patologicos_personales?.length">
+              <h6>Patológicos Personales</h6>
+              <p *ngFor="let a of detallePaciente.antecedentes_patologicos_personales">
+                HTA: {{ a.HTA ? 'Sí' : 'No' }} · TbP: {{ a.TbP ? 'Sí' : 'No' }}<br>
+                Traumatismos: {{ a.traumas_enc ? 'Registrados (protegidos)' : 'Ninguno' }}
+              </p>
+            </div>
+
+            <small class="text-500 block mt-3"><i class="pi pi-info-circle mr-1"></i>Para registrar o editar antecedentes, use el módulo de Registro de Antecedentes (Secretaría).</small>
+          </div>
+        </ng-template>
+      </p-dialog>
+
+      <div *ngIf="pacienteActivo" class="mb-2">
+        <span class="font-medium text-700">Consultas registradas</span>
+      </div>
+      <p-table *ngIf="pacienteActivo" [value]="consultas" [loading]="cargandoConsultas" responsiveLayout="scroll"
+               [rows]="10" [paginator]="true" [rowsPerPageOptions]="[10,20,50]" dataKey="id_rf" styleClass="p-datatable-sm">
+
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Fecha</th>
+            <th class="white-space-nowrap">CIE-10</th>
+            <th>Diagnóstico</th>
+            <th>Lugar</th>
+            <th class="text-center">Certificado</th>
+            <th class="text-center" style="width: 8rem">Acciones</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-fila>
+          <tr>
+            <td class="white-space-nowrap">{{ fila.fecha }}</td>
+            <td>{{ fila.diagnostico?.codigo_cie || '—' }}</td>
+            <td>{{ fila.diagnostico?.diagnostico || '—' }}</td>
+            <td>{{ fila.lugar_atencion }}</td>
+            <td class="text-center">
+              <i class="pi" [ngClass]="fila.certificado ? 'pi-check-circle text-green-500' : 'pi-times-circle text-red-400'"></i>
+            </td>
+            <td>
+              <div class="flex justify-content-center gap-2">
+                <button pButton pRipple icon="pi pi-eye" class="p-button-rounded p-button-info" pTooltip="Ver la consulta completa" (click)="verDetalle(fila)"></button>
+                <button pButton pRipple icon="pi pi-shield" class="p-button-rounded p-button-help" pTooltip="Comprobar que la consulta no fue modificada" (click)="verificarIntegridad(fila)"></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6">
+              <div class="text-center py-4">
+                <i class="pi pi-folder-open text-400" style="font-size: 2rem;"></i>
+                <p class="text-500 mt-2 mb-0">Este paciente no tiene consultas de Rehabilitación Física registradas.</p>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <div *ngIf="!pacienteActivo" class="text-center py-8">
+        <i class="pi pi-search text-400" style="font-size: 3rem;"></i>
+        <p class="text-500 mt-3 mb-0">Busque un paciente por cédula para ver o registrar su historial de Rehabilitación Física.</p>
+      </div>
+
+      <!-- Diálogo: Nueva Consulta -->
+      <!-- Solo se cierra con «Cancelar» o «Firmar y Guardar»: sin la X, sin la tecla Esc y sin clic
+           fuera de la ventana, para que no se pierda lo escrito por accidente. -->
+      <p-dialog [(visible)]="nuevaConsultaDialog" [style]="{width:'750px', maxWidth:'96vw'}" [breakpoints]="{'960px': '96vw'}"
+                [contentStyle]="{'overflow-x': 'hidden'}" header="Nueva Consulta - Rehabilitación Física" [modal]="true"
+                [closable]="false" [closeOnEscape]="false" [dismissableMask]="false" [draggable]="false" [resizable]="false"
+                styleClass="dialogo-nueva-consulta" class="p-fluid">
+        <ng-template pTemplate="content">
+
+          <div class="surface-100 border-round p-3 mb-4">
+            <i class="pi pi-lock text-primary mr-2"></i>
+            La consulta se guarda protegida: solo el personal autorizado puede leerla, y queda firmada con su archivo
+            de firma. Ese archivo se usa solo en este equipo para firmar y nunca sale de él.
+          </div>
+
+          <!-- Exámenes de laboratorio del paciente, si tiene -->
+          <div *ngIf="cargandoExamen" class="text-center py-2 mb-3">
+            <i class="pi pi-spin pi-spinner"></i> Cargando exámenes del paciente...
+          </div>
+          <p-fieldset *ngIf="!cargandoExamen && examenComplementario" legend="Exámenes Complementarios del Paciente" [toggleable]="true" [collapsed]="true" class="mb-4">
+            <p *ngIf="examenComplementario.laboratorio"><strong>Laboratorio:</strong> {{ examenComplementario.laboratorio }}</p>
+            <p *ngIf="examenComplementario.electrocardiograma"><strong>Electrocardiograma:</strong> {{ examenComplementario.electrocardiograma }}</p>
+            <p *ngIf="examenComplementario.radiografia_torax"><strong>Radiografía de Tórax:</strong> {{ examenComplementario.radiografia_torax }}</p>
+            <p *ngIf="examenComplementario.otros"><strong>Otros:</strong> {{ examenComplementario.otros }}</p>
+          </p-fieldset>
+          <div *ngIf="!cargandoExamen && !examenComplementario" class="surface-100 border-round p-2 mb-4 text-500 text-sm">
+            <i class="pi pi-info-circle mr-1"></i>Este paciente no tiene exámenes complementarios registrados.
+          </div>
+
+          <div class="formgrid grid">
+            <div class="field col-12 md:col-6">
+              <label for="diagnosticoRF">Diagnóstico</label>
+              <p-dropdown id="diagnosticoRF" [(ngModel)]="formNueva.id_diagnostico" [options]="diagnosticos"
+                          optionLabel="labelConCie" optionValue="id_diagnostico" placeholder="Seleccionar" [filter]="true"
+                          [ngClass]="{'ng-invalid': submitted && !formNueva.id_diagnostico}"></p-dropdown>
+              <small *ngIf="submitted && !formNueva.id_diagnostico" class="p-error">Requerido.</small>
+            </div>
+            <div class="field col-12 md:col-6">
+              <label for="lugarAtencionRF">Lugar de atención</label>
+              <p-dropdown id="lugarAtencionRF" [(ngModel)]="formNueva.lugar_atencion" [options]="lugarAtencionOptions"
+                          optionLabel="label" optionValue="value" placeholder="Seleccionar"
+                          [ngClass]="{'ng-invalid': submitted && !formNueva.lugar_atencion}"></p-dropdown>
+              <small *ngIf="submitted && !formNueva.lugar_atencion" class="p-error">Requerido.</small>
+            </div>
+
+            <div class="field col-12">
+              <label for="motivoConsulta">Motivo de consulta</label>
+              <textarea pInputTextarea id="motivoConsulta" [(ngModel)]="formNueva.motivo_consulta" rows="2"
+                        [ngClass]="{'ng-invalid': submitted && !formNueva.motivo_consulta}"></textarea>
+              <small *ngIf="submitted && !formNueva.motivo_consulta" class="p-error">Requerido.</small>
+            </div>
+
+            <div class="field col-12">
+              <label for="anamnesis">Anamnesis</label>
+              <textarea pInputTextarea id="anamnesis" [(ngModel)]="formNueva.anamnesis" rows="2"></textarea>
+            </div>
+
+            <div class="formgrid grid">
+              <div class="field col-12 md:col-4">
+                <label for="pesoRecetaRF">Peso</label>
+                <input type="text" pInputText id="pesoRecetaRF" [(ngModel)]="pesoReceta" [ngModelOptions]="{standalone: true}" placeholder="Ej: 70 kg" />
+              </div>
+              <div class="field col-12 md:col-4">
+                <label for="tallaRecetaRF">Talla</label>
+                <input type="text" pInputText id="tallaRecetaRF" [(ngModel)]="tallaReceta" [ngModelOptions]="{standalone: true}" placeholder="Ej: 1.70 m" />
+              </div>
+              <div class="field col-12 md:col-4">
+                <label for="taRecetaRF">T.A.</label>
+                <input type="text" pInputText id="taRecetaRF" [(ngModel)]="taReceta" [ngModelOptions]="{standalone: true}" placeholder="Ej: 120/80" />
+              </div>
+            </div>
+
+            <div class="field col-12">
+              <label for="receta">Receta / Indicaciones</label>
+              <textarea pInputTextarea id="receta" [(ngModel)]="formNueva.receta" rows="2"></textarea>
+            </div>
+
+            <div class="field col-12">
+              <label class="block mb-2">Tratamiento aplicado</label>
+              <div class="grid">
+                <div class="col-12 md:col-4 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.estimulacion_temprana" inputId="t1"></p-checkbox>
+                  <label for="t1" class="ml-2">Estimulación temprana</label>
+                </div>
+                <div class="col-12 md:col-4 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.magnetoterapia" inputId="t2"></p-checkbox>
+                  <label for="t2" class="ml-2">Magnetoterapia</label>
+                </div>
+                <div class="col-12 md:col-4 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.electroestimulacion" inputId="t3"></p-checkbox>
+                  <label for="t3" class="ml-2">Electroestimulación</label>
+                </div>
+                <div class="col-12 md:col-4 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.ultrasonido" inputId="t4"></p-checkbox>
+                  <label for="t4" class="ml-2">Ultrasonido</label>
+                </div>
+                <div class="col-12 md:col-4 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.cqcoh" inputId="t5"></p-checkbox>
+                  <label for="t5" class="ml-2">C.Q.C. / O.H.</label>
+                </div>
+                <div class="col-12 md:col-4 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.masaje" inputId="t6"></p-checkbox>
+                  <label for="t6" class="ml-2">Masaje</label>
+                </div>
+                <div class="col-12 md:col-6 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.ejercicios_pasivos_resistidos" inputId="t7"></p-checkbox>
+                  <label for="t7" class="ml-2">Ejercicios pasivos y resistidos</label>
+                </div>
+                <div class="col-12 md:col-6 field-checkbox">
+                  <p-checkbox [binary]="true" [(ngModel)]="tratamiento.laser" inputId="t8"></p-checkbox>
+                  <label for="t8" class="ml-2">Láser</label>
+                </div>
+                <div class="col-12 field">
+                  <label for="otrosTratamiento">Otros</label>
+                  <input type="text" pInputText id="otrosTratamiento" [(ngModel)]="tratamiento.otros" />
+                </div>
+              </div>
+            </div>
+
+            <div class="field col-12 md:col-8">
+              <label for="grupoAtencionRF">Grupo de atención prioritaria del paciente</label>
+              <p-dropdown id="grupoAtencionRF" [(ngModel)]="formNueva.grupo_atencion" [options]="grupoAtencionOptions"
+                          optionLabel="label" optionValue="value"></p-dropdown>
+            </div>
+            <div class="field col-12 md:col-4 flex align-items-center justify-content-between mt-4">
+              <label for="certificadoRF">Emitir certificado</label>
+              <p-inputSwitch id="certificadoRF" [(ngModel)]="formNueva.certificado"></p-inputSwitch>
+            </div>
+
+            <div class="field col-12">
+              <label for="llaveMedicoRF">Archivo de firma del profesional (el que descargó en «Mi cuenta»)</label>
+              <input type="file" id="llaveMedicoRF" accept=".pem,.key,.txt" (change)="onArchivoLlave($event)" class="block" />
+              <small *ngIf="nombreArchivoLlave" class="block text-500 mt-1">
+                <i class="pi pi-check text-green-500 mr-1"></i>{{ nombreArchivoLlave }} cargado. Se usa solo en este equipo para firmar; nunca sale de él.
+              </small>
+              <small *ngIf="submitted && !llavePrivadaTexto" class="p-error">Debe cargar su archivo de firma para guardar la consulta.</small>
+            </div>
+          </div>
+
+        </ng-template>
+        <ng-template pTemplate="footer">
+          <button pButton pRipple label="Cancelar" icon="pi pi-times" class="p-button-text" (click)="hideNuevaConsulta()"></button>
+          <button pButton pRipple label="Firmar y Guardar" icon="pi pi-lock" [loading]="guardando" (click)="guardarConsulta()"></button>
+        </ng-template>
+      </p-dialog>
+
+      <!-- Diálogo: receta generada, ofrece imprimir -->
+      <p-dialog [(visible)]="recetaGeneradaDialog" [style]="{width:'400px'}" header="Receta / Plan Terapéutico" [modal]="true">
+        <ng-template pTemplate="content">
+          <p><i class="pi pi-check-circle text-green-500 mr-2"></i>La consulta se guardó con receta / plan terapéutico.</p>
+        </ng-template>
+        <ng-template pTemplate="footer">
+          <button pButton pRipple label="Cerrar" icon="pi pi-times" class="p-button-text" (click)="recetaGeneradaDialog = false"></button>
+          <button pButton pRipple label="Imprimir Receta" icon="pi pi-print" (click)="imprimirRecetaGenerada()"></button>
+        </ng-template>
+      </p-dialog>
+
+      <!-- Diálogo: Detalle descifrado -->
+      <p-dialog [(visible)]="detalleDialog" [style]="{width:'650px'}" header="Detalle de la Consulta" [modal]="true">
+        <ng-template pTemplate="content">
+          <div *ngIf="cargandoDetalle" class="text-center py-4">
+            <i class="pi pi-spin pi-spinner text-3xl"></i>
+          </div>
+          <div *ngIf="!cargandoDetalle && detalle">
+            <p><strong>Fecha:</strong> {{ detalle.fecha }}</p>
+            <p><strong>Motivo de consulta:</strong> {{ detalle.datos_sensibles?.motivo_consulta }}</p>
+            <p><strong>Anamnesis:</strong> {{ detalle.datos_sensibles?.anamnesis || '—' }}</p>
+            <p><strong>Receta / Indicaciones:</strong> {{ detalle.datos_sensibles?.receta || '—' }}</p>
+            <hr>
+            <p class="text-500 text-sm">
+              <i class="pi pi-lock mr-1"></i>Esta consulta se guarda protegida y solo se muestra al personal autorizado.
+            </p>
+          </div>
+        </ng-template>
+      </p-dialog>
+
+    </div>
+  </div>
+</div>

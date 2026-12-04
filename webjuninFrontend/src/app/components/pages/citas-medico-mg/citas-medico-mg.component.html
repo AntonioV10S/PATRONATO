@@ -1,0 +1,95 @@
+<div class="grid">
+  <div class="col-12">
+    <p-toast></p-toast>
+
+    <!-- SELECTOR DE PERÍODO -->
+    <div class="flex justify-content-end gap-2 mb-3">
+      <button pButton pRipple label="Día" class="p-button-sm" [class.p-button-outlined]="periodo !== 'dia'" (click)="cambiarPeriodo('dia')"></button>
+      <button pButton pRipple label="Semana" class="p-button-sm" [class.p-button-outlined]="periodo !== 'semana'" (click)="cambiarPeriodo('semana')"></button>
+      <button pButton pRipple label="Mes" class="p-button-sm" [class.p-button-outlined]="periodo !== 'mes'" (click)="cambiarPeriodo('mes')"></button>
+    </div>
+
+    <!-- TARJETAS DE ESTADÍSTICAS -->
+    <div class="grid mb-2">
+      <div class="col-12 md:col-3">
+        <div class="border-round p-3 text-white" style="background: #03A9F4;">
+          <div class="flex align-items-center gap-2 mb-2"><i class="pi pi-calendar"></i><strong>Citas</strong></div>
+          <div class="flex justify-content-around text-center">
+            <div><div class="text-2xl font-bold">{{ estadisticas.citasAtendidas || 0 }}</div><small>ATENDIDAS</small></div>
+            <div><div class="text-2xl font-bold">{{ estadisticas.citasPendientes || 0 }}</div><small>PENDIENTES</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 md:col-3">
+        <div class="border-round p-3 text-white" style="background: #3F51B5;">
+          <div class="flex align-items-center gap-2 mb-2"><i class="pi pi-users"></i><strong>Pacientes Atendidos</strong></div>
+          <div class="flex justify-content-around text-center">
+            <div><div class="text-2xl font-bold">{{ estadisticas.pacientesNuevos || 0 }}</div><small>NUEVOS</small></div>
+            <div><div class="text-2xl font-bold">{{ estadisticas.pacientesSeguimiento || 0 }}</div><small>SEGUIMIENTO</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 md:col-3">
+        <div class="border-round p-3 text-white" style="background: #5C6BC0;">
+          <div class="flex align-items-center gap-2 mb-2"><i class="pi pi-file"></i><strong>Recetas Emitidas</strong></div>
+          <div class="flex justify-content-around text-center">
+            <div><div class="text-2xl font-bold">{{ estadisticas.recetasEmitidas || 0 }}</div><small>EN EL PERÍODO</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 md:col-3">
+        <div class="border-round p-3 text-white" style="background: #D84315;">
+          <div class="flex align-items-center gap-2 mb-2"><i class="pi pi-clock"></i><strong>Próxima Cita</strong></div>
+          <div class="text-center" *ngIf="estadisticas.proximaCita; else sinProxima">
+            <div class="text-2xl font-bold">{{ estadisticas.proximaCita.hora }}</div>
+            <small>{{ estadisticas.proximaCita.nombres }}</small>
+          </div>
+          <ng-template #sinProxima><div class="text-center"><small>Sin citas pendientes hoy</small></div></ng-template>
+        </div>
+      </div>
+    </div>
+
+    <!-- CITAS EN ESPERA -->
+    <div class="card px-4 py-4">
+      <p-panel header="Citas en espera" [toggleable]="true">
+        <div class="flex flex-wrap justify-content-between gap-3 mb-3">
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label>Fecha actual</label>
+              <input type="date" pInputText [(ngModel)]="fechaActual" (change)="cargarCitasDelDia()" />
+            </div>
+            <button pButton pRipple icon="pi pi-refresh" label="Actualizar" [loading]="cargandoCitas" (click)="cargarCitasDelDia()"></button>
+          </div>
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label>Buscar por Apellido</label>
+              <input type="text" pInputText [(ngModel)]="busquedaApellido" placeholder="Ingrese el apellido del paciente" (keyup)="aplicarBusqueda()" />
+            </div>
+            <button pButton pRipple icon="pi pi-search" label="Buscar" (click)="aplicarBusqueda()"></button>
+          </div>
+        </div>
+
+        <p-table [value]="citasFiltradas" [loading]="cargandoCitas" responsiveLayout="scroll" [paginator]="true" [rows]="10">
+          <ng-template pTemplate="header">
+            <tr><th>Hora</th><th>Paciente</th><th>Cédula</th><th>Estado</th><th class="text-center">Opciones</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr>
+              <td class="font-medium white-space-nowrap">{{ c.turno?.hora }}</td>
+              <td>{{ c.nombres }}</td>
+              <td>{{ c.cedula }}</td>
+              <td>
+                <p-tag [value]="c.estado == 1 ? 'Atendida' : 'En espera'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
+                <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="Secretaría aún no registra a este paciente"></p-tag>
+              </td>
+              <td class="text-center">
+                <a routerLink="/historia-clinica-mg" [queryParams]="{ cedula: c.cedula }" pButton pRipple icon="pi pi-arrow-right" label="Atender" class="p-button-sm p-button-success"></a>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="5" class="text-center">No hay citas en espera para esta fecha.</td></tr></ng-template>
+        </p-table>
+      </p-panel>
+    </div>
+  </div>
+</div>

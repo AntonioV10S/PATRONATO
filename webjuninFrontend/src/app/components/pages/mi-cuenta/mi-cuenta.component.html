@@ -1,0 +1,126 @@
+<p-toast></p-toast>
+
+<div class="grid">
+  <div class="col-12">
+    <div class="card px-4 py-4 md:px-6 md:py-5 mb-3">
+      <div class="flex align-items-center gap-3">
+        <div class="flex align-items-center justify-content-center border-circle flex-shrink-0" style="width: 3rem; height: 3rem; background: #E8F5E9;">
+          <i class="pi pi-user text-xl" style="color: #2E7D32;"></i>
+        </div>
+        <div>
+          <h5 class="m-0">Mi cuenta</h5>
+          <span class="text-500 text-sm" *ngIf="cuenta">{{ cuenta.nombres }} · {{ cuenta.rol }} · {{ cuenta.correo }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 text-center py-6" *ngIf="cargando"><i class="pi pi-spin pi-spinner text-3xl text-400"></i></div>
+
+  <!-- FIRMA DIGITAL (solo roles que atienden pacientes) -->
+  <div class="col-12 lg:col-7" *ngIf="cuenta?.firma?.requiere_firma">
+    <div class="card h-full">
+      <div class="flex justify-content-between align-items-center mb-3">
+        <h6 class="m-0"><i class="pi pi-verified mr-2 text-primary"></i>Firma digital</h6>
+        <p-tag *ngIf="cuenta?.firma?.estado === 'activa'" severity="success" value="Activa" icon="pi pi-check"></p-tag>
+        <p-tag *ngIf="cuenta?.firma?.estado === 'pendiente'" severity="warning" value="Pendiente" icon="pi pi-exclamation-triangle"></p-tag>
+      </div>
+
+      <ng-container *ngIf="cuenta?.firma?.estado === 'pendiente'">
+        <p class="mt-0">Para registrar consultas necesita su propio archivo de firma. Se crea en <strong>este equipo</strong> en menos de un minuto:</p>
+        <ol class="pl-3 line-height-3 mt-0">
+          <li>Ingrese la contraseña de su cuenta.</li>
+          <li>Se descarga un archivo (termina en .pem): es su firma. Guárdelo en una memoria USB personal.</li>
+          <li>Active la firma. Al registrar consultas, cargará ese archivo para firmar.</li>
+        </ol>
+        <button pButton pRipple label="Crear mi firma digital" icon="pi pi-key" class="mt-2" (click)="abrirAsistente()"></button>
+      </ng-container>
+
+      <ng-container *ngIf="cuenta?.firma?.estado === 'activa'">
+        <div class="grid">
+          <div class="col-12 md:col-6">
+            <small class="text-500 block">Activa desde</small>
+            <span class="font-medium">{{ cuenta?.firma?.desde | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+          <div class="col-12 md:col-6">
+            <small class="text-500 block">Código de identificación de su firma</small>
+            <span class="font-medium" style="font-family: monospace;">{{ cuenta?.firma?.huella }}</span>
+          </div>
+        </div>
+        <div class="surface-100 border-round p-3 mt-3 text-sm line-height-3">
+          <i class="pi pi-shield mr-2 text-primary"></i>
+          Su firma existe solo en el archivo que usted guardó. Ni el Administrador ni el sistema tienen una copia,
+          por eso nadie más puede firmar en su nombre.
+        </div>
+        <div class="mt-3">
+          <button pButton pRipple label="Perdí mi archivo / crear una nueva" icon="pi pi-refresh" class="p-button-outlined p-button-secondary p-button-sm" (click)="abrirAsistente()"></button>
+          <small class="block text-500 mt-2">Las consultas que ya firmó siguen siendo válidas con el archivo anterior.</small>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- CONTRASEÑA -->
+  <div class="col-12" [ngClass]="{ 'lg:col-5': cuenta?.firma?.requiere_firma, 'lg:col-6': !cuenta?.firma?.requiere_firma }" *ngIf="cuenta">
+    <div class="card h-full p-fluid">
+      <h6 class="mt-0 mb-3"><i class="pi pi-lock mr-2 text-primary"></i>Cambiar contraseña</h6>
+      <div class="field">
+        <label for="pwActual">Contraseña actual</label>
+        <p-password inputId="pwActual" [(ngModel)]="passwordActual" [toggleMask]="true" [feedback]="false"></p-password>
+      </div>
+      <div class="field">
+        <label for="pwNueva">Nueva contraseña</label>
+        <p-password inputId="pwNueva" [(ngModel)]="passwordNueva" [toggleMask]="true" placeholder="Mínimo 8 caracteres"
+                    promptLabel="Escriba una contraseña" weakLabel="Débil" mediumLabel="Aceptable" strongLabel="Fuerte"></p-password>
+      </div>
+      <div class="field">
+        <label for="pwConfirmar">Confirmar nueva contraseña</label>
+        <p-password inputId="pwConfirmar" [(ngModel)]="passwordConfirmar" [toggleMask]="true" [feedback]="false"></p-password>
+      </div>
+      <button pButton pRipple label="Actualizar contraseña" icon="pi pi-check" [loading]="guardandoPassword" (click)="cambiarPassword()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ASISTENTE DE FIRMA DIGITAL -->
+<p-dialog [(visible)]="asistenteVisible" [modal]="true" [closable]="!procesando" [style]="{ width: '520px' }" [breakpoints]="{ '640px': '92vw' }"
+          [header]="paso === 1 ? 'Crear mi firma digital (paso 1 de 2)' : 'Guardar y activar (paso 2 de 2)'">
+
+  <ng-container *ngIf="paso === 1">
+    <p class="mt-0 line-height-3">
+      Se creará su archivo de firma <strong>en este equipo</strong>. Se descargará a su computadora y nunca se enviará al sistema.
+      <span *ngIf="cuenta?.firma?.estado === 'activa'" class="block mt-2 text-orange-600">
+        <i class="pi pi-exclamation-triangle mr-1"></i>Su archivo de firma actual dejará de servir para firmas nuevas.
+      </span>
+    </p>
+    <div class="field p-fluid">
+      <label for="pwFirma">Ingrese la contraseña de su cuenta</label>
+      <p-password inputId="pwFirma" [(ngModel)]="passwordFirma" [toggleMask]="true" [feedback]="false" (keyup.enter)="generarYDescargar()"></p-password>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="paso === 2">
+    <div class="flex align-items-start gap-3 surface-100 border-round p-3 mb-3">
+      <i class="pi pi-download text-2xl text-primary"></i>
+      <div>
+        <div class="font-medium">Se descargó el archivo <strong>{{ nombreArchivo }}</strong></div>
+        <small class="text-500">¿No lo ve en Descargas? <a href="javascript:void(0)" (click)="descargarLlave()">Descargar de nuevo</a></small>
+      </div>
+    </div>
+    <ul class="pl-3 line-height-3 mt-0 text-sm">
+      <li>Cópielo a una memoria USB personal o carpeta protegida.</li>
+      <li>No lo envíe por correo ni lo comparta: quien lo tenga puede firmar como usted.</li>
+      <li>Si lo pierde, vuelva a esta pantalla y cree uno nuevo.</li>
+    </ul>
+    <div class="flex align-items-center gap-2 mt-3">
+      <p-checkbox [(ngModel)]="confirmaGuardado" [binary]="true" inputId="confirmaGuardado"></p-checkbox>
+      <label for="confirmaGuardado">Guardé el archivo en un lugar seguro</label>
+    </div>
+  </ng-container>
+
+  <ng-template pTemplate="footer">
+    <button pButton pRipple label="Cancelar" icon="pi pi-times" class="p-button-text" [disabled]="procesando" (click)="asistenteVisible = false"></button>
+    <button *ngIf="paso === 1" pButton pRipple label="Generar y descargar" icon="pi pi-key" [loading]="procesando" (click)="generarYDescargar()"></button>
+    <button *ngIf="paso === 2" pButton pRipple label="Activar mi firma" icon="pi pi-check" [loading]="procesando" [disabled]="!confirmaGuardado" (click)="activarFirma()"></button>
+  </ng-template>
+</p-dialog>

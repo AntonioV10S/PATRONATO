@@ -1,0 +1,104 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card px-4 py-4 md:px-6 md:py-6">
+
+      <p-toast></p-toast>
+
+      <div class="flex flex-column md:flex-row justify-content-between align-items-start md:align-items-center gap-3 mb-4">
+        <div>
+          <h5 class="m-0">Trazabilidad de Expedientes</h5>
+          <span class="text-500 text-sm">Quién registró, firmó y consultó el expediente de un paciente, y si sus registros siguen íntegros.</span>
+        </div>
+        <div class="flex gap-2">
+          <span class="p-input-icon-left">
+            <i class="pi pi-search"></i>
+            <input type="text" pInputText [(ngModel)]="busquedaCedula" (keyup.enter)="buscarPaciente()"
+                   placeholder="Cédula del paciente" maxlength="10" />
+          </span>
+          <button pButton pRipple label="Buscar" icon="pi pi-search" [loading]="buscando" (click)="buscarPaciente()"></button>
+          <button pButton pRipple icon="pi pi-times" class="p-button-secondary p-button-outlined" pTooltip="Limpiar" (click)="limpiar()" *ngIf="traza"></button>
+        </div>
+      </div>
+
+      <!-- Estado inicial -->
+      <div *ngIf="!traza && !buscando" class="text-center text-500 py-6">
+        <i class="pi pi-shield text-5xl text-300 mb-3 block"></i>
+        Busque un paciente por cédula para revisar la trazabilidad de su expediente.
+        <div class="text-sm mt-2">Por la LOPDP, esta vista no muestra diagnósticos ni contenido clínico.</div>
+      </div>
+
+      <ng-container *ngIf="traza">
+        <!-- Encabezado del paciente + resumen -->
+        <div class="surface-50 border-1 surface-border border-round p-3 mb-4 flex flex-column md:flex-row md:align-items-center justify-content-between gap-3">
+          <div>
+            <div class="text-lg font-semibold">{{ traza.paciente.apellidos }} {{ traza.paciente.nombres }}</div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <p-tag *ngIf="traza.paciente.consentimiento_datos" severity="success" icon="pi pi-check"
+                     [value]="'Consentimiento ' + (traza.paciente.fecha_consentimiento || '')"></p-tag>
+              <p-tag *ngIf="!traza.paciente.consentimiento_datos" severity="warning" icon="pi pi-exclamation-triangle" value="Sin consentimiento registrado"></p-tag>
+              <p-tag *ngIf="traza.paciente.bloqueado_datos" severity="danger" icon="pi pi-lock" value="Datos bloqueados (ARCO+)"></p-tag>
+            </div>
+          </div>
+          <div class="flex gap-4 text-center">
+            <div><div class="text-2xl font-bold">{{ traza.registros.length }}</div><small class="text-500">Consultas</small></div>
+            <div><div class="text-2xl font-bold" [ngClass]="totalAlertas ? 'text-red-500' : 'text-green-500'">{{ totalAlertas }}</div><small class="text-500">Alertas de integridad</small></div>
+            <div><div class="text-2xl font-bold">{{ traza.accesos.length }}</div><small class="text-500">Accesos auditados</small></div>
+          </div>
+        </div>
+
+        <p-tabView>
+          <p-tabPanel header="Registros clínicos" leftIcon="pi pi-file mr-2">
+            <div *ngIf="traza.registros.length === 0" class="text-center text-500 py-5">
+              Este paciente no tiene consultas registradas todavía.
+            </div>
+
+            <p-timeline *ngIf="traza.registros.length > 0" [value]="traza.registros" styleClass="trazabilidad-timeline">
+              <ng-template pTemplate="opposite" let-r>
+                <div class="text-sm font-medium text-700 white-space-nowrap">{{ r.fecha }}</div>
+              </ng-template>
+              <ng-template pTemplate="marker" let-r>
+                <span class="flex align-items-center justify-content-center border-circle text-white shadow-1"
+                      style="width: 2rem; height: 2rem;" [style.background-color]="esMG(r) ? '#1E88E5' : '#FB8C00'">
+                  <i [class]="esMG(r) ? 'pi pi-heart' : 'pi pi-directions'"></i>
+                </span>
+              </ng-template>
+              <ng-template pTemplate="content" let-r>
+                <div class="border-1 surface-border border-round p-3 mb-3">
+                  <div class="flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="font-semibold" [style.color]="esMG(r) ? '#1565C0' : '#E65100'">{{ r.especialidad }}</span>
+                    <p-tag [value]="r.estado_integridad" [severity]="severidadIntegridad(r.estado_integridad)"
+                           [icon]="r.estado_integridad === 'Íntegro' ? 'pi pi-verified' : 'pi pi-exclamation-triangle'"
+                           [pTooltip]="r.detalle_integridad"></p-tag>
+                  </div>
+                  <div class="text-sm text-700"><i class="pi pi-user mr-1 text-500"></i>Firmado por {{ r.medico }}</div>
+                  <div class="text-sm text-700 mt-1"><i class="pi pi-map-marker mr-1 text-500"></i>{{ r.lugar_atencion }}</div>
+                </div>
+              </ng-template>
+            </p-timeline>
+          </p-tabPanel>
+
+          <p-tabPanel header="Accesos al expediente" leftIcon="pi pi-eye mr-2">
+            <p-table [value]="traza.accesos" [paginator]="traza.accesos.length > 10" [rows]="10" responsiveLayout="scroll">
+              <ng-template pTemplate="header">
+                <tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>IP</th><th class="text-center">Resultado</th></tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-a>
+                <tr>
+                  <td class="white-space-nowrap">{{ a.fecha_hora | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ a.usuario }}</td>
+                  <td>{{ nombreOperacion(a.operacion) }}</td>
+                  <td class="text-500">{{ a.ip_origen || '—' }}</td>
+                  <td class="text-center"><i [class]="a.resultado ? 'pi pi-check-circle text-green-500' : 'pi pi-times-circle text-red-500'"></i></td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td colspan="5" class="text-center text-500 py-4">No hay accesos registrados para este expediente.</td></tr>
+              </ng-template>
+            </p-table>
+          </p-tabPanel>
+        </p-tabView>
+      </ng-container>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,166 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card px-4 py-4">
+      <p-toast></p-toast>
+      <p-confirmDialog></p-confirmDialog>
+
+      <div class="flex align-items-center gap-3 mb-4">
+        <div class="flex align-items-center justify-content-center border-circle" style="width: 3rem; height: 3rem; background: #E3F2FD;">
+          <i class="pi pi-calendar text-xl" style="color: #1565C0;"></i>
+        </div>
+        <div>
+          <h5 class="m-0">Mostrar Citas</h5>
+          <span class="text-500 text-sm">Consulta las citas agendadas por especialidad</span>
+        </div>
+      </div>
+
+      <!-- MEDICINA GENERAL -->
+      <p-panel [toggleable]="true" styleClass="mb-3">
+        <ng-template pTemplate="header">
+          <span class="flex align-items-center gap-2"><i class="pi pi-heart-fill" style="color:#1565C0;"></i><strong>Citas de Medicina General</strong></span>
+        </ng-template>
+        <div class="flex flex-wrap justify-content-between gap-3 mb-3">
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label for="fechaMG">Filtrar por Fecha</label>
+              <input type="date" pInputText id="fechaMG" [(ngModel)]="fechaFiltroMG" (change)="aplicarFiltros()" />
+            </div>
+            <button pButton pRipple icon="pi pi-refresh" label="Actualizar" (click)="cargarCitas()"></button>
+          </div>
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label for="cedMG">Buscar por Cédula</label>
+              <input type="text" pInputText id="cedMG" [(ngModel)]="cedulaBusquedaMG" placeholder="Escriba la cédula" (keyup.enter)="buscarMG()" />
+            </div>
+            <button pButton pRipple icon="pi pi-search" label="Buscar" (click)="buscarMG()"></button>
+          </div>
+        </div>
+
+        <p-table [value]="citasMG" [loading]="cargando" responsiveLayout="scroll" [paginator]="true" [rows]="10">
+          <ng-template pTemplate="header">
+            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Abonó</th><th class="text-center">Opciones</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr>
+              <td>{{ c.nombres }}</td>
+              <td>{{ c.cedula }}</td>
+              <td>{{ c.fecha }}</td>
+              <td>{{ c.turno?.hora }}</td>
+              <td class="text-center">
+                <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
+                <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
+              </td>
+              <td class="text-center"><p-tag [value]="c.abono ? 'Sí' : 'No'" [severity]="c.abono ? 'success' : 'secondary'"></p-tag></td>
+              <td>
+                <div class="flex justify-content-center gap-2">
+                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar atendida" *ngIf="c.estado != 1" (click)="marcarAtendida(c)"></button>
+                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(c)"></button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">No hay citas para este filtro.</td></tr></ng-template>
+        </p-table>
+      </p-panel>
+
+      <!-- REHABILITACIÓN FÍSICA -->
+      <p-panel [toggleable]="true" styleClass="mb-3">
+        <ng-template pTemplate="header">
+          <span class="flex align-items-center gap-2"><i class="pi pi-heart-fill" style="color:#2E7D32;"></i><strong>Citas de Rehabilitación Física</strong></span>
+        </ng-template>
+        <div class="flex flex-wrap justify-content-between gap-3 mb-3">
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label for="fechaRF">Filtrar por Fecha</label>
+              <input type="date" pInputText id="fechaRF" [(ngModel)]="fechaFiltroRF" (change)="aplicarFiltros()" />
+            </div>
+            <button pButton pRipple icon="pi pi-refresh" label="Actualizar" (click)="cargarCitas()"></button>
+          </div>
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label for="cedRF">Buscar por Cédula</label>
+              <input type="text" pInputText id="cedRF" [(ngModel)]="cedulaBusquedaRF" placeholder="Escriba la cédula" (keyup.enter)="buscarRF()" />
+            </div>
+            <button pButton pRipple icon="pi pi-search" label="Buscar" (click)="buscarRF()"></button>
+          </div>
+        </div>
+
+        <p-table [value]="citasRF" [loading]="cargando" responsiveLayout="scroll" [paginator]="true" [rows]="10">
+          <ng-template pTemplate="header">
+            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Abonó</th><th class="text-center">Opciones</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr>
+              <td>{{ c.nombres }}</td>
+              <td>{{ c.cedula }}</td>
+              <td>{{ c.fecha }}</td>
+              <td>{{ c.turno?.hora }}</td>
+              <td class="text-center">
+                <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
+                <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
+              </td>
+              <td class="text-center"><p-tag [value]="c.abono ? 'Sí' : 'No'" [severity]="c.abono ? 'success' : 'secondary'"></p-tag></td>
+              <td>
+                <div class="flex justify-content-center gap-2">
+                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar atendida" *ngIf="c.estado != 1" (click)="marcarAtendida(c)"></button>
+                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(c)"></button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">No hay citas para este filtro.</td></tr></ng-template>
+        </p-table>
+      </p-panel>
+
+      <!-- TERAPIA DE LENGUAJE: solo si existen citas de esa especialidad (no hay rol propio en el sistema) -->
+      <p-panel *ngIf="hayTerapiaLenguaje" [toggleable]="true" styleClass="mb-3">
+        <ng-template pTemplate="header">
+          <span class="flex align-items-center gap-2"><i class="pi pi-comments" style="color:#F9A825;"></i><strong>Citas de Terapia de lenguaje</strong></span>
+        </ng-template>
+        <div class="flex flex-wrap justify-content-between gap-3 mb-3">
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label for="fechaTL">Filtrar por Fecha</label>
+              <input type="date" pInputText id="fechaTL" [(ngModel)]="fechaFiltroTL" (change)="aplicarFiltros()" />
+            </div>
+            <button pButton pRipple icon="pi pi-refresh" label="Actualizar" (click)="cargarCitas()"></button>
+          </div>
+          <div class="flex align-items-end gap-2">
+            <div class="field mb-0">
+              <label for="cedTL">Buscar por Cédula</label>
+              <input type="text" pInputText id="cedTL" [(ngModel)]="cedulaBusquedaTL" placeholder="Escriba la cédula" (keyup.enter)="buscarTL()" />
+            </div>
+            <button pButton pRipple icon="pi pi-search" label="Buscar" (click)="buscarTL()"></button>
+          </div>
+        </div>
+
+        <p-table [value]="citasTL" [loading]="cargando" responsiveLayout="scroll" [paginator]="true" [rows]="10">
+          <ng-template pTemplate="header">
+            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Abonó</th><th class="text-center">Opciones</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-c>
+            <tr>
+              <td>{{ c.nombres }}</td>
+              <td>{{ c.cedula }}</td>
+              <td>{{ c.fecha }}</td>
+              <td>{{ c.turno?.hora }}</td>
+              <td class="text-center">
+                <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
+                <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
+              </td>
+              <td class="text-center"><p-tag [value]="c.abono ? 'Sí' : 'No'" [severity]="c.abono ? 'success' : 'secondary'"></p-tag></td>
+              <td>
+                <div class="flex justify-content-center gap-2">
+                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar atendida" *ngIf="c.estado != 1" (click)="marcarAtendida(c)"></button>
+                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(c)"></button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">No hay citas para este filtro (esta especialidad todavía no tiene horarios configurados).</td></tr></ng-template>
+        </p-table>
+      </p-panel>
+
+    </div>
+  </div>
+</div>

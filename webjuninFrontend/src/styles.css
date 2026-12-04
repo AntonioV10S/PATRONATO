@@ -1,0 +1,51 @@
+/* You can add global styles to this file, and also import other style files */
+
+
+@import "assets/layout/styles/layout/layout.scss";
+@import "primeng/resources/primeng.css";
+@import "primeicons/primeicons.css";
+@import "../node_modules/primeflex/primeflex.css";
+
+.overlay{
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}  
+/* Línea de tiempo de trazabilidad: la columna de fecha ocupa solo lo
+   necesario (por defecto PrimeNG le da el 50% del ancho). */
+.trazabilidad-timeline .p-timeline-event-opposite {
+  flex: 0 0 6.5rem;
+  padding-top: 0.4rem;
+}
+.trazabilidad-timeline .p-timeline-event-content {
+  padding-bottom: 0.25rem;
+}
+
+/* Ventana «Nueva Consulta» (Medicina General y Rehabilitación Física):
+   sin barra de desplazamiento horizontal; los textos largos se ajustan. */
+.dialogo-nueva-consulta .p-dialog-content {
+    overflow-x: hidden;
+}
+.dialogo-nueva-consulta .formgrid.grid {
+    margin-left: 0;
+    margin-right: 0;
+}
+.dialogo-nueva-consulta .tabla-receta table {
+    table-layout: fixed;
+    width: 100%;
+}
+.dialogo-nueva-consulta .tabla-receta td,
+.dialogo-nueva-consulta .tabla-receta th {
+    white-space: normal;
+    word-break: break-word;
+}
+.dialogo-nueva-consulta input[type="file"] {
+    max-width: 100%;
+}

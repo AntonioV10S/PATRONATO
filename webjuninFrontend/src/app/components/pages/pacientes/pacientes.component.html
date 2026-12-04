@@ -1,0 +1,302 @@
+<div class="grid">
+  <div class="col-12">
+    <div class="card px-4 py-4 md:px-6 md:py-6">
+
+      <p-toast></p-toast>
+      <p-confirmDialog [style]="{ width: '480px' }" [breakpoints]="{ '640px': '92vw' }"></p-confirmDialog>
+
+      <div class="flex flex-column md:flex-row justify-content-between align-items-start md:align-items-center gap-3 mb-4">
+        <div class="flex align-items-center gap-3">
+          <div class="flex align-items-center justify-content-center border-circle flex-shrink-0" style="width: 3rem; height: 3rem; background: #E3F2FD;">
+            <i class="pi pi-users text-xl" style="color: #1565C0;"></i>
+          </div>
+          <div>
+            <h5 class="m-0">Pacientes</h5>
+            <span class="text-500 text-sm">{{ pacientesVisibles.length }} activos<ng-container *ngIf="totalBloqueados"> · {{ totalBloqueados }} bloqueado(s) por ARCO+</ng-container></span>
+          </div>
+        </div>
+        <div class="flex gap-2 w-full md:w-auto">
+          <span class="p-input-icon-left flex-grow-1 md:flex-grow-0">
+            <i class="pi pi-search"></i>
+            <input type="text" pInputText class="w-full md:w-20rem" placeholder="Buscar por nombre, apellido o cédula"
+                   [(ngModel)]="textoBusqueda" (input)="dt.filterGlobal(textoBusqueda, 'contains')" aria-label="Buscar paciente" />
+          </span>
+          <span *ngIf="totalBloqueados" class="flex align-items-center gap-2 flex-shrink-0">
+            <p-inputSwitch inputId="verBloqueados" [(ngModel)]="mostrarBloqueados"></p-inputSwitch>
+            <label for="verBloqueados" class="text-sm text-600">Ver bloqueados</label>
+          </span>
+          <button pButton pRipple label="Nuevo paciente" icon="pi pi-plus" class="p-button-success flex-shrink-0" *ngIf="puedeEditar" (click)="openNew()"></button>
+        </div>
+      </div>
+
+      <p-table
+        #dt
+        [value]="pacientesVisibles"
+        responsiveLayout="scroll"
+        [rows]="10"
+        [globalFilterFields]="['nombres','apellidos','cedula']"
+        [paginator]="true"
+        [rowsPerPageOptions]="rowsPerPageOptions"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} pacientes"
+        [rowHover]="true"
+        [loading]="cargando"
+        sortField="apellidos"
+        [sortOrder]="1"
+        dataKey="id_paciente">
+
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="apellidos">Paciente <p-sortIcon field="apellidos"></p-sortIcon></th>
+            <th>Cédula</th>
+            <th class="text-center">Sexo</th>
+            <th class="text-center white-space-nowrap" pSortableColumn="fecha_nacimiento">Edad <p-sortIcon field="fecha_nacimiento"></p-sortIcon></th>
+            <th>Residencia</th>
+            <th>Estado</th>
+            <th class="text-center" style="width: 13rem">Acciones</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-datos>
+          <tr>
+            <td>
+              <div class="font-medium">{{ datos.apellidos }} {{ datos.nombres }}</div>
+              <small class="text-500" *ngIf="datos.grupo_a_prioritaria && datos.grupo_a_prioritaria !== 'Ninguno'">{{ etiquetaGrupo(datos.grupo_a_prioritaria) }}</small>
+            </td>
+            <td class="white-space-nowrap">
+              <span *ngIf="!esDatoIlegible(datos.cedula)">{{ datos.cedula }}</span>
+              <p-tag *ngIf="esDatoIlegible(datos.cedula)" severity="warning" value="Ilegible" icon="pi pi-exclamation-triangle"
+                     pTooltip="La cédula guardada no se puede leer. Hay que volver a ingresarla (requiere una corrección aprobada)."></p-tag>
+            </td>
+            <td class="text-center">{{ normalizarSexo(datos.sexo) || '—' }}</td>
+            <td class="text-center white-space-nowrap">{{ textoEdad(datos.edad) }}</td>
+            <td>{{ datos.residencia || '—' }}</td>
+            <td>
+              <div class="flex flex-wrap gap-1">
+                <p-tag *ngIf="datos.bloqueado_datos" severity="danger" value="Bloqueado ARCO+" icon="pi pi-lock" [pTooltip]="datos.motivo_bloqueo || ''"></p-tag>
+                <p-tag *ngIf="!datos.consentimiento_datos" severity="warning" value="Sin consentimiento"
+                       pTooltip="Falta registrar el consentimiento del paciente. Para completarlo se necesita una corrección aprobada por el Administrador."></p-tag>
+                <p-tag *ngIf="datos.gad" severity="info" value="GAD" pTooltip="Pertenece al GAD (exonerado de cobro)"></p-tag>
+                <span *ngIf="!datos.bloqueado_datos && datos.consentimiento_datos && !datos.gad" class="text-500 text-sm">Activo</span>
+              </div>
+            </td>
+            <td>
+              <div class="flex justify-content-center gap-1">
+                <button pButton pRipple icon="pi pi-id-card" class="p-button-rounded p-button-text" pTooltip="Ver ficha" aria-label="Ver ficha" (click)="verDatos(datos)"></button>
+                <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-warning" [pTooltip]="puedeCorregir(datos) ? 'Corregir datos (corrección aprobada)' : 'Corregir datos (requiere aprobación del Administrador)'" aria-label="Editar datos" *ngIf="puedeEditar" (click)="editarPaciente(datos)"></button>
+                <button pButton pRipple icon="pi pi-list" class="p-button-rounded p-button-text p-button-help" pTooltip="Antecedentes" aria-label="Antecedentes" *ngIf="puedeEditar" (click)="irAAntecedentes(datos)"></button>
+                <button pButton pRipple icon="pi pi-book" class="p-button-rounded p-button-text p-button-info" pTooltip="Consultas" aria-label="Consultas" *ngIf="rutaConsultas" (click)="irAConsultas(datos)"></button>
+                <button pButton pRipple icon="pi pi-print" class="p-button-rounded p-button-text p-button-secondary" pTooltip="Imprimir aviso de privacidad" aria-label="Imprimir aviso de privacidad" (click)="imprimirAvisoPrivacidad(datos)"></button>
+                <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger" pTooltip="Eliminar (solo registros creados por error)" aria-label="Eliminar" *ngIf="puedeEditar" (click)="confirmarEliminar(datos)"></button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7">
+              <div class="text-center py-4">
+                <i class="pi pi-users text-400" style="font-size: 2rem;"></i>
+                <p class="text-500 mt-2 mb-0">{{ textoBusqueda ? 'Ningún paciente coincide con la búsqueda.' : 'No hay pacientes registrados.' }}</p>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p-dialog [(visible)]="pacienteDialog" [style]="{width:'750px'}" [breakpoints]="{ '960px': '92vw' }"
+                [header]="soloLectura ? 'Ficha del paciente' : (editando ? 'Editar paciente' : 'Nuevo paciente')" [modal]="true" class="p-fluid">
+
+        <ng-template pTemplate="content">
+          <div *ngIf="paciente.bloqueado_datos" class="surface-100 border-round p-3 mb-3 flex gap-2 align-items-start">
+            <i class="pi pi-lock text-red-500 mt-1"></i>
+            <span><strong>Datos bloqueados por ARCO+.</strong> {{ paciente.motivo_bloqueo }} No se pueden agendar citas ni cobros.</span>
+          </div>
+
+          <fieldset [disabled]="soloLectura" class="border-none p-0 m-0">
+          <p-tabView>
+
+            <p-tabPanel header="Datos personales">
+              <div class="formgrid grid">
+                <div class="field col-12 md:col-6">
+                  <label for="nombres">Nombres *</label>
+                  <input type="text" pInputText id="nombres" [(ngModel)]="paciente.nombres" required
+                         [ngClass]="{'ng-invalid ng-dirty': submitted && !paciente.nombres}" />
+                  <small *ngIf="submitted && !paciente.nombres" class="p-error">Requerido.</small>
+                </div>
+                <div class="field col-12 md:col-6">
+                  <label for="apellidos">Apellidos *</label>
+                  <input type="text" pInputText id="apellidos" [(ngModel)]="paciente.apellidos" required
+                         [ngClass]="{'ng-invalid ng-dirty': submitted && !paciente.apellidos}" />
+                  <small *ngIf="submitted && !paciente.apellidos" class="p-error">Requerido.</small>
+                </div>
+
+                <div class="field col-12 md:col-6">
+                  <label for="cedula">Cédula *</label>
+                  <input type="text" pInputText id="cedula" [(ngModel)]="paciente.cedula" required maxlength="10" inputmode="numeric"
+                         [placeholder]="cedulaIlegible ? 'Vuelva a ingresar la cédula' : '10 dígitos'"
+                         [ngClass]="{'ng-invalid ng-dirty': submitted && !cedulaValida(paciente.cedula)}" />
+                  <small *ngIf="cedulaIlegible" class="block text-orange-600 mt-1">
+                    <i class="pi pi-exclamation-triangle mr-1"></i>La cédula guardada no se puede leer. Ingrésela de nuevo.
+                  </small>
+                  <small *ngIf="submitted && !cedulaValida(paciente.cedula)" class="p-error block">La cédula debe tener 10 dígitos.</small>
+                  <small class="block text-500 mt-1"><i class="pi pi-lock mr-1"></i>Se guarda protegida.</small>
+                </div>
+                <div class="field col-12 md:col-6">
+                  <label for="fechaNacimiento">Fecha de nacimiento *</label>
+                  <input type="date" pInputText id="fechaNacimiento" [(ngModel)]="paciente.fecha_nacimiento" required
+                         (change)="calcularEdad()" [max]="hoy"
+                         [ngClass]="{'ng-invalid ng-dirty': submitted && !paciente.fecha_nacimiento}" />
+                  <small *ngIf="submitted && !paciente.fecha_nacimiento" class="p-error">Requerido.</small>
+                </div>
+
+                <div class="field col-12 md:col-4">
+                  <label for="edad">Edad</label>
+                  <input type="text" pInputText id="edad" [value]="textoEdad(paciente.edad)" [readonly]="true" class="surface-100" />
+                  <small class="text-500">Se calcula con la fecha de nacimiento.</small>
+                </div>
+                <div class="field col-12 md:col-4">
+                  <label for="sexo">Sexo *</label>
+                  <p-dropdown inputId="sexo" [(ngModel)]="paciente.sexo" [options]="sexoOptions" optionLabel="label" optionValue="value"
+                              [disabled]="soloLectura" placeholder="Seleccionar" [ngClass]="{'ng-invalid ng-dirty': submitted && !paciente.sexo}"></p-dropdown>
+                  <small *ngIf="submitted && !paciente.sexo" class="p-error">Requerido.</small>
+                </div>
+                <div class="field col-12 md:col-4">
+                  <label for="estadoCivil">Estado civil</label>
+                  <p-dropdown inputId="estadoCivil" [(ngModel)]="paciente.estado_civil" [options]="estadoCivilOptions" optionLabel="label" optionValue="value"
+                              [disabled]="soloLectura" placeholder="Seleccionar"></p-dropdown>
+                </div>
+
+                <div class="field col-12 md:col-6">
+                  <label for="raza">Autoidentificación étnica</label>
+                  <p-dropdown inputId="raza" [(ngModel)]="paciente.raza" [options]="razaOptions" optionLabel="label" optionValue="value"
+                              [disabled]="soloLectura" placeholder="Seleccionar"></p-dropdown>
+                </div>
+                <div class="field col-12 md:col-6">
+                  <label for="religion">Religión</label>
+                  <input type="text" pInputText id="religion" [(ngModel)]="paciente.religion" />
+                </div>
+              </div>
+            </p-tabPanel>
+
+            <p-tabPanel header="Contacto y datos sociales">
+              <div class="formgrid grid">
+                <div class="field col-12 md:col-6">
+                  <label for="telefono">Teléfono</label>
+                  <input type="text" pInputText id="telefono" [(ngModel)]="paciente.telefono" inputmode="tel" />
+                  <small class="block text-500 mt-1"><i class="pi pi-lock mr-1"></i>Se guarda protegido.</small>
+                </div>
+                <div class="field col-12 md:col-6">
+                  <label for="email">Correo</label>
+                  <input type="email" pInputText id="email" [(ngModel)]="paciente.email" />
+                  <small class="block text-500 mt-1"><i class="pi pi-lock mr-1"></i>Se guarda protegido.</small>
+                </div>
+
+                <div class="field col-12 md:col-6">
+                  <label for="ocupacion">Ocupación</label>
+                  <input type="text" pInputText id="ocupacion" [(ngModel)]="paciente.ocupacion" />
+                </div>
+                <div class="field col-12 md:col-6">
+                  <label for="nivelInstruccion">Nivel de instrucción</label>
+                  <p-dropdown inputId="nivelInstruccion" [(ngModel)]="paciente.nivel_instruccion" [options]="nivelInstruccionOptions" optionLabel="label" optionValue="value"
+                              [disabled]="soloLectura" placeholder="Seleccionar"></p-dropdown>
+                </div>
+
+                <div class="field col-12 md:col-6">
+                  <label for="residencia">Residencia</label>
+                  <input type="text" pInputText id="residencia" [(ngModel)]="paciente.residencia" />
+                </div>
+                <div class="field col-12 md:col-6">
+                  <label for="procedencia">Procedencia</label>
+                  <input type="text" pInputText id="procedencia" [(ngModel)]="paciente.procedencia" />
+                </div>
+
+                <div class="field col-12 md:col-8">
+                  <label for="grupoAtencion">Grupo de atención prioritaria</label>
+                  <p-dropdown inputId="grupoAtencion" [(ngModel)]="paciente.grupo_a_prioritaria" [options]="grupoAtencionOptions"
+                              [disabled]="soloLectura" optionLabel="label" optionValue="value" placeholder="Ninguno" [showClear]="!soloLectura"></p-dropdown>
+                </div>
+                <div class="field col-12 md:col-4 flex align-items-center justify-content-between md:mt-4">
+                  <label for="gad" class="m-0">Pertenece al GAD</label>
+                  <p-inputSwitch inputId="gad" [(ngModel)]="paciente.gad" [disabled]="soloLectura"></p-inputSwitch>
+                </div>
+              </div>
+            </p-tabPanel>
+
+            <p-tabPanel>
+              <ng-template pTemplate="header">
+                <span>Consentimiento LOPDP</span>
+                <i *ngIf="!paciente.consentimiento_datos" class="pi pi-exclamation-circle text-orange-500 ml-2"></i>
+              </ng-template>
+              <div class="surface-100 border-round p-3 flex align-items-start gap-3" [ngClass]="{'border-1 border-red-400': submitted && !paciente.consentimiento_datos}">
+                <p-checkbox [binary]="true" [(ngModel)]="paciente.consentimiento_datos" inputId="consentimientoDatos" [disabled]="soloLectura"></p-checkbox>
+                <label for="consentimientoDatos" class="m-0">
+                  Declaro que he informado al paciente (o su representante) y he obtenido su
+                  <strong>consentimiento informado</strong> para el tratamiento de sus datos personales y de salud
+                  (nombre, cédula, contacto e historia clínica), conforme a la Ley Orgánica de Protección de Datos
+                  Personales del Ecuador. El aviso de privacidad debe imprimirse, leerse y firmarse con el paciente.
+                </label>
+              </div>
+              <small *ngIf="submitted && !paciente.consentimiento_datos" class="p-error block mt-2">
+                Debe registrar el consentimiento informado del paciente antes de guardar.
+              </small>
+              <div *ngIf="paciente.consentimiento_datos && paciente.fecha_consentimiento" class="mt-3 flex align-items-center gap-2 text-green-600">
+                <i class="pi pi-check-circle"></i>
+                <span>Consentimiento registrado el {{ paciente.fecha_consentimiento }}</span>
+              </div>
+
+              <div class="mt-4 pt-3" style="border-top: 1px solid var(--surface-border);">
+                <label class="block font-medium mb-2">Formulario firmado por el paciente</label>
+                <small class="block text-500 mb-3" *ngIf="!soloLectura">
+                  Imprima el aviso de privacidad (botón <i class="pi pi-print"></i> en la lista) y hágalo firmar.
+                  Luego anote el número de hoja con el que lo archivó, o suba una foto de la hoja firmada (cualquiera de los dos).
+                </small>
+
+                <div class="field mb-3" style="max-width: 18rem;">
+                  <label for="consentimientoHoja" class="block mb-1">N.º de hoja archivada</label>
+                  <input type="text" pInputText id="consentimientoHoja" maxlength="20" class="w-full" [(ngModel)]="paciente.consentimiento_hoja" placeholder="Ej: 0001" [disabled]="soloLectura" />
+                </div>
+
+                <div *ngIf="paciente.consentimiento_documento as doc" class="flex align-items-center gap-2 mb-2">
+                  <i class="pi pi-file-pdf text-green-600"></i>
+                  <a href="javascript:void(0)" (click)="verConsentimiento(doc)">Ver documento firmado</a>
+                </div>
+                <div *ngIf="!paciente.consentimiento_documento && !paciente.consentimiento_hoja && soloLectura" class="text-500 text-sm">Aún no se ha registrado el número de hoja ni adjuntado la foto.</div>
+
+                <input *ngIf="!soloLectura" type="file" accept="image/*,application/pdf" (change)="onArchivoConsentimientoSeleccionado($event)" class="block" />
+                <small *ngIf="nombreArchivoConsentimiento" class="block text-500 mt-1">
+                  Archivo seleccionado: {{ nombreArchivoConsentimiento }} (se sube al guardar)
+                </small>
+              </div>
+            </p-tabPanel>
+
+          </p-tabView>
+          </fieldset>
+        </ng-template>
+
+        <ng-template pTemplate="footer">
+          <button pButton pRipple [label]="soloLectura ? 'Cerrar' : 'Cancelar'" icon="pi pi-times" class="p-button-text" (click)="hideDialog()"></button>
+          <button pButton pRipple label="Editar" icon="pi pi-pencil" class="p-button-outlined" *ngIf="soloLectura && puedeEditar" (click)="pasarAEdicion()"></button>
+          <button pButton pRipple label="Guardar" icon="pi pi-check" *ngIf="!soloLectura" [loading]="guardando" (click)="guardarPaciente()"></button>
+        </ng-template>
+      </p-dialog>
+
+      <!-- Aviso: la corrección de datos requiere aprobación -->
+      <p-dialog header="Se necesita aprobación" [(visible)]="avisoCorreccionVisible" [modal]="true"
+                [style]="{ width: '32rem' }" [breakpoints]="{ '640px': '92vw' }" [draggable]="false" [resizable]="false">
+        <p class="mt-0">Los datos de un paciente ya registrado no se pueden cambiar directamente. Para corregirlos:</p>
+        <ol class="pl-4 line-height-3">
+          <li>Registre una solicitud de tipo <strong>Rectificación</strong> en «Solicitudes ARCO+», indicando qué dato hay que corregir.</li>
+          <li>Espere a que el <strong>Administrador</strong> la apruebe.</li>
+          <li>Vuelva a «Pacientes» y presione el lápiz: ya podrá corregir los datos (una sola vez por aprobación).</li>
+        </ol>
+        <ng-template pTemplate="footer">
+          <button pButton pRipple label="Cerrar" icon="pi pi-times" class="p-button-text" (click)="avisoCorreccionVisible = false"></button>
+          <button pButton pRipple label="Ir a Solicitudes ARCO+" icon="pi pi-arrow-right" (click)="irASolicitudes()"></button>
+        </ng-template>
+      </p-dialog>
+
+    </div>
+  </div>
+</div>

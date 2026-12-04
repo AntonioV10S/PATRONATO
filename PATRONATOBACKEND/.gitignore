@@ -1,0 +1,7 @@
+﻿node_modules/
+.env
+keys/
+uploads/
+
+# Respaldos cifrados de secretos (guardar FUERA del servidor)
+respaldo-secretos-*.enc

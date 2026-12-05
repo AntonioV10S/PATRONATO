@@ -15,6 +15,7 @@ import { MessageService, ConfirmationService } from 'primeng/api';
 import { Cita } from '../../../interface/Cita.interface';
 import { CitaService } from '../../../layout/service/Patronato/cita.service';
 import { fechaLocalISO } from '../../../shared/utils/fecha';
+import { AuthService } from '../../../middleware/auth.service';
 
 @Component({
   selector: 'app-mostrar-citas',
@@ -53,8 +54,33 @@ export class MostrarCitasComponent implements OnInit {
   constructor(
     private citaService: CitaService,
     private messageService: MessageService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private authService: AuthService
   ) {}
+
+  get esSecretaria(): boolean {
+    return this.authService.getRol() === 'Secretaría';
+  }
+
+  confirmarPago(datos: Cita): void {
+    this.confirmationService.confirm({
+      message: `¿Confirma que «${datos.nombres}» pagó esta cita? El cobro se sumará en Recaudación con la tarifa elegida al agendar.`,
+      header: 'Registrar pago',
+      icon: 'pi pi-dollar',
+      acceptLabel: 'Sí, pagó',
+      rejectLabel: 'Cancelar',
+      accept: () => {
+        if (!datos.id_cita) return;
+        this.citaService.registrarPago(datos.id_cita).subscribe({
+          next: (res) => {
+            this.messageService.add({ severity: 'success', summary: 'Pago registrado', detail: res?.result || 'El pago se registró en Recaudación.' });
+            this.cargarCitas();
+          },
+          error: (err) => this.mostrarError(err?.error?.mensaje || 'No se pudo registrar el pago.')
+        });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.cargarCitas();
@@ -101,14 +127,14 @@ export class MostrarCitasComponent implements OnInit {
         this.messageService.add({ severity: 'success', summary: 'Éxito', detail: 'Cita marcada como atendida.' });
         this.cargarCitas();
       },
-      error: () => this.mostrarError('No se pudo actualizar el estado de la cita.')
+      error: (err) => this.mostrarError(err?.error?.mensaje || 'No se pudo actualizar el estado de la cita.')
     });
   }
 
   confirmarEliminar(datos: Cita): void {
     this.confirmationService.confirm({
-      message: `¿Eliminar la cita de "${datos.nombres}"?`,
-      header: 'Confirmar eliminación',
+      message: `¿Quitar la cita de "${datos.nombres}"? Solo se recomienda si el paciente avisó que no vendrá.`,
+      header: 'Quitar cita',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Sí, eliminar',
       rejectLabel: 'Cancelar',
@@ -116,10 +142,10 @@ export class MostrarCitasComponent implements OnInit {
         if (!datos.id_cita) return;
         this.citaService.eliminarCita(datos.id_cita).subscribe({
           next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Éxito', detail: 'Cita eliminada.' });
+            this.messageService.add({ severity: 'success', summary: 'Éxito', detail: 'Cita quitada.' });
             this.cargarCitas();
           },
-          error: () => this.mostrarError('No se pudo eliminar la cita.')
+          error: (err) => this.mostrarError(err?.error?.mensaje || 'No se pudo quitar la cita.')
         });
       }
     });

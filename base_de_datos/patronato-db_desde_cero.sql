@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict b3NKtxG3eKHZyKFukaoN0fnFSWF5KOjcob4obcdPw4sBZDcbZW4uZMRSu15Zve1
+\restrict q0MS6lExOOfdzVCa6ND4b0rBHMPzE4kb0GEty53kvg71LN1wRlwLayLsBgVhK5g
 
 -- Dumped from database version 18.1
 -- Dumped by pg_dump version 18.1
@@ -381,8 +381,40 @@ CREATE TABLE public.citas (
     fecha date NOT NULL,
     estado character varying(191) NOT NULL,
     abono boolean DEFAULT false NOT NULL,
-    cedula_hash character varying(64)
+    cedula_hash character varying(64),
+    tarifa character varying(20) DEFAULT 'normal'::character varying,
+    exonerada boolean DEFAULT false,
+    observaciones_cobro character varying(191),
+    id_recaudacion bigint
 );
+
+
+--
+-- Name: COLUMN citas.tarifa; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.citas.tarifa IS 'Tarifa elegida al agendar (normal o reducida); se usa al registrar el pago.';
+
+
+--
+-- Name: COLUMN citas.exonerada; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.citas.exonerada IS 'La cita no se cobra (paciente del GAD o exonerada por Secretaría).';
+
+
+--
+-- Name: COLUMN citas.observaciones_cobro; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.citas.observaciones_cobro IS 'Observaciones del cobro anotadas al agendar.';
+
+
+--
+-- Name: COLUMN citas.id_recaudacion; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.citas.id_recaudacion IS 'Cobro registrado en Recaudación para esta cita (null si aún no pagó).';
 
 
 --
@@ -1818,7 +1850,7 @@ COPY public.categoriamedicamentos (id_categoriamedicamento, tipo, estado) FROM s
 -- Data for Name: citas; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.citas (id_cita, id_turno, nombres, cedula, fecha, estado, abono, cedula_hash) FROM stdin;
+COPY public.citas (id_cita, id_turno, nombres, cedula, fecha, estado, abono, cedula_hash, tarifa, exonerada, observaciones_cobro, id_recaudacion) FROM stdin;
 \.
 
 
@@ -3554,5 +3586,5 @@ ALTER TABLE ONLY public.solicitudes_arco
 -- PostgreSQL database dump complete
 --
 
-\unrestrict b3NKtxG3eKHZyKFukaoN0fnFSWF5KOjcob4obcdPw4sBZDcbZW4uZMRSu15Zve1
+\unrestrict q0MS6lExOOfdzVCa6ND4b0rBHMPzE4kb0GEty53kvg71LN1wRlwLayLsBgVhK5g
 

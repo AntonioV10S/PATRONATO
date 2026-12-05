@@ -41,7 +41,7 @@ export async function registrarCobro({ id_paciente, id_rol, fecha, valor, exoner
     }
 
     const montoTexto = parseFloat(monto).toFixed(2);
-    await RecaudacionModel.create({
+    const creado = await RecaudacionModel.create({
         id_paciente,
         id_rol,
         id_cuenta_auditoria: id_cuenta ?? null,
@@ -50,7 +50,7 @@ export async function registrarCobro({ id_paciente, id_rol, fecha, valor, exoner
         exonera: !!exonera,
         observaciones
     }, { transaction });
-    return { valor: montoTexto };
+    return { valor: montoTexto, id_recaudacion: creado.id_recaudacion };
 }
 
 function descifrarRegistro(registroJSON) {

@@ -212,7 +212,9 @@ export class CitasComponent implements OnInit {
     } else if (res?.exonerado) {
       this.messageService.add({ severity: 'info', summary: 'Cobro', detail: 'Paciente del GAD: cita exonerada de pago.' });
     } else if (res?.cobro) {
-      this.messageService.add({ severity: 'info', summary: 'Cobro registrado', detail: `Se registró el cobro de ${res.cobro} en Recaudación.` });
+      this.messageService.add({ severity: 'info', summary: 'Pago registrado', detail: `Se registró el pago de $${res.cobro} en Recaudación.` });
+    } else if (res?.pendientePago) {
+      this.messageService.add({ severity: 'info', summary: 'Pago pendiente', detail: 'La cita quedó pendiente de pago. Regístrelo en «Mostrar Citas» cuando el paciente pague.' });
     }
   }
 

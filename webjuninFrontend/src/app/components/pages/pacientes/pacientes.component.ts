@@ -281,20 +281,33 @@ export class PacientesComponent implements OnInit {
   }
 
   editarPaciente(datos: Paciente): void {
-    if (!this.puedeCorregir(datos)) {
-      this.avisoCorreccionVisible = true;
-      return;
-    }
-    this.prepararFormulario(datos, false);
+    this.conAprobacion(datos, () => this.prepararFormulario(datos, false));
   }
 
   // Botón «Editar» dentro de la ficha abierta en modo lectura.
   pasarAEdicion(): void {
-    if (!this.puedeCorregir(this.paciente)) {
-      this.avisoCorreccionVisible = true;
+    this.conAprobacion(this.paciente, () => (this.soloLectura = false));
+  }
+
+  // Si la pantalla se abrió ANTES de que el Administrador aprobara, la lista
+  // guardada estaría desactualizada: antes de mostrar el aviso se vuelve a
+  // consultar al servidor, y si ya hay aprobación se continúa.
+  private conAprobacion(datos: Paciente, continuar: () => void): void {
+    if (this.puedeCorregir(datos)) {
+      continuar();
       return;
     }
-    this.soloLectura = false;
+    this.lopdpService.getSolicitudesArco().subscribe({
+      next: (lista) => {
+        this.pacientesConCorreccionAprobada = new Set(
+          lista.filter(s => s.tipo_solicitud === 'Rectificación' && s.estado === 'Aprobada' && s.id_paciente)
+               .map(s => Number(s.id_paciente))
+        );
+        if (this.puedeCorregir(datos)) continuar();
+        else this.avisoCorreccionVisible = true;
+      },
+      error: () => (this.avisoCorreccionVisible = true)
+    });
   }
 
   hideDialog(): void {

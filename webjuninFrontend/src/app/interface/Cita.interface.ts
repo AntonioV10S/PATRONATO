@@ -18,5 +18,9 @@ export interface Cita {
   // Calculado por el backend: la cédula ya existe en Pacientes.
   paciente_registrado?: boolean;
   abono?: boolean;
+  // Cobro: exonerada (no se cobra) y tarifa elegida al agendar.
+  exonerada?: boolean;
+  tarifa?: string;
+  id_recaudacion?: number | null;
   turno?: Turno;
 }

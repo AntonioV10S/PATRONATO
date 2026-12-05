@@ -4,6 +4,7 @@ import { descifrarPaciente } from './PacienteController.js';
 import { fechaLocalISO, horaLocal } from '../utils/fecha.js';
 import { Op } from 'sequelize';
 import { registrarCobro } from './RecaudacionController.js';
+import { RecaudacionModel } from '../Models/recaudacion.js';
 
 function obtenerClavePersonal() {
     if (!process.env.DATOS_PERSONALES_SECRET_KEY) {
@@ -244,40 +245,54 @@ export const CitaController = {
                 await PacienteModel.update({ edad: edadFinal }, { where: { id_paciente: datosP.id_paciente } });
             }
 
-            await CitaModel.create({
+            // Secretaría elige la tarifa (normal o reducida), puede exonerar y
+            // anotar observaciones; los pacientes del GAD se exoneran siempre.
+            const exonerada = datosP?.gad === true || exonerar === true;
+            const tarifaElegida = tarifa === 'reducida' ? 'reducida' : 'normal';
+            const obsCobro = String(observaciones || '').trim().slice(0, 191) || null;
+
+            const nuevaCita = await CitaModel.create({
                 nombres,
                 ...cifrarCedula(cedula),
                 fecha,
                 id_turno,
-                abono: abonoValue,
-                estado
+                abono: abonoValue && !exonerada,
+                estado,
+                tarifa: tarifaElegida,
+                exonerada,
+                observaciones_cobro: obsCobro
             });
 
-            // Cobro automático en Recaudación (igual que el sistema original),
-            // con las mismas reglas que la pantalla de Recaudación: tarifa vigente
-            // de la especialidad, o exonerado si el paciente pertenece al GAD.
-            // Solo si el paciente ya tiene ficha (el cobro se asocia a ella).
+            // El cobro se registra en Recaudación SOLO cuando hay pago: si el
+            // paciente pagó al agendar, o si está exonerado (valor $0). Si aún
+            // no paga, la cita queda «pendiente de pago» y NO se suma en la
+            // recaudación hasta que Secretaría pulse «Registrar pago».
             let aviso = null;
             let cobro = null;
-            if (datosP !== null) {
-                // Como en el sistema original, Secretaría elige la tarifa (normal o
-                // reducida), puede exonerar y anotar observaciones; los pacientes
-                // del GAD se exoneran siempre.
+            let pendientePago = false;
+            if (datosP === null) {
+                aviso = 'La cita se agendó. El paciente aún no tiene ficha: regístrelo para poder registrar su pago y su historia clínica.';
+            } else if (exonerada || abonoValue) {
                 cobro = await registrarCobro({
                     id_paciente: datosP.id_paciente,
                     id_rol: cupo.turno.id_rol,
-                    fecha,
-                    tarifa: tarifa === 'reducida' ? 'reducida' : 'normal',
-                    exonera: datosP.gad === true || exonerar === true,
-                    observaciones: String(observaciones || '').trim().slice(0, 191) || 'Generado automáticamente al agendar la cita.',
+                    fecha: fechaLocalISO(),
+                    tarifa: tarifaElegida,
+                    exonera: exonerada,
+                    observaciones: obsCobro || (exonerada ? 'Cita exonerada de pago.' : 'Pago recibido al agendar la cita.'),
                     id_cuenta: req.user?.id_cuenta
                 });
-                if (cobro.error) aviso = `La cita se agendó, pero no se generó el cobro: ${cobro.error}`;
+                if (cobro.error) {
+                    aviso = `La cita se agendó, pero no se pudo registrar el cobro: ${cobro.error}`;
+                    await nuevaCita.update({ abono: false });
+                } else {
+                    await nuevaCita.update({ id_recaudacion: cobro.id_recaudacion });
+                }
             } else {
-                aviso = 'La cita se agendó. El paciente aún no tiene ficha: regístrelo para que se genere su cobro y su historia clínica.';
+                pendientePago = true;
             }
 
-            return res.status(201).json({ result: "Datos guardados", code: '201', valor: edad, cobro: cobro?.valor ?? null, exonerado: datosP?.gad === true || (datosP !== null && exonerar === true), aviso });
+            return res.status(201).json({ result: "Datos guardados", code: '201', valor: edad, cobro: cobro?.valor ?? null, exonerado: datosP !== null && exonerada, pendientePago, aviso });
         } catch (error) {
             return res.status(500).json({ error: error.message });
         }
@@ -484,8 +499,6 @@ export const CitaController = {
             const datos = await CitaModel.findByPk(id);
 
             if (datos !== null) {
-                let abonoValue = (abono === "DOADBA");
-
                 if (String(datos.id_turno) !== String(id_turno) || datos.fecha !== fecha) {
                     const cupo = await verificarCupoTurno(id_turno, fecha, id);
                     if (cupo.error) {
@@ -502,12 +515,17 @@ export const CitaController = {
                     });
                 }
 
+                // El pago ya no se cambia desde aquí: se registra con
+                // «Registrar pago» (PUT /citas/:id/pago), que además crea el
+                // cobro en Recaudación. Una cita atendida no se reprograma.
+                if (String(datos.estado) === '1') {
+                    return res.status(409).json({ mensaje: 'No se puede modificar una cita que ya fue atendida.' });
+                }
                 await CitaModel.update({
                     nombres,
                     ...cifrarCedula(cedula),
                     fecha,
-                    id_turno,
-                    abono: abonoValue
+                    id_turno
                 }, { where: { id_cita: id } });
 
                 return res.status(200).json({ result: "Datos actualizados", code: '201' });
@@ -524,6 +542,19 @@ export const CitaController = {
             const { id } = req.params;
             const datos = await CitaModel.findOne({ where: { id_cita: id } });
             if (datos !== null) {
+                // Una cita atendida o ya pagada es un registro que debe
+                // conservarse: solo se puede quitar una cita pendiente y sin pago
+                // (por ejemplo, si el paciente avisa que no vendrá).
+                if (String(datos.estado) === '1') {
+                    return res.status(409).json({ mensaje: 'No se puede eliminar una cita que ya fue atendida.' });
+                }
+                if (datos.abono) {
+                    return res.status(409).json({ mensaje: 'No se puede eliminar una cita que ya tiene un pago registrado.' });
+                }
+                // Si era exonerada, se quita también su registro de $0.
+                if (datos.id_recaudacion) {
+                    await RecaudacionModel.destroy({ where: { id_recaudacion: datos.id_recaudacion } });
+                }
                 await CitaModel.destroy({ where: { id_cita: id } });
                 return res.status(200).json({ result: "Dato Eliminado", code: '201' });
             } else {
@@ -551,6 +582,42 @@ export const CitaController = {
 
     // PUT /citas/:id/atendida -> marca UNA cita como atendida. Antes se
     // marcaban todas las citas de esa cédula (incluidas las futuras).
+    // PUT /citas/:id/pago -> Secretaría registra que el paciente pagó la cita.
+    // Recién aquí se crea el cobro en Recaudación (con la tarifa elegida al
+    // agendar), así la recaudación solo suma dinero realmente recibido.
+    async registrarPago(req, res) {
+        try {
+            const cita = await CitaModel.findByPk(req.params.id, { include: [{ model: TurnoModel, as: 'turno' }] });
+            if (!cita) return res.status(404).json({ mensaje: 'Cita no encontrada.' });
+            if (cita.abono) return res.status(409).json({ mensaje: 'Esta cita ya tiene el pago registrado.' });
+            if (cita.exonerada) return res.status(409).json({ mensaje: 'Esta cita está exonerada de pago.' });
+
+            const paciente = cita.cedula_hash ? await PacienteModel.findOne({ where: { cedula_hash: cita.cedula_hash } }) : null;
+            if (!paciente) {
+                return res.status(400).json({ mensaje: 'El paciente aún no tiene ficha. Regístrelo en «Pacientes» antes de registrar el pago.' });
+            }
+            if (paciente.bloqueado_datos) {
+                return res.status(403).json({ mensaje: 'No se puede cobrar: el paciente tiene sus datos bloqueados por una solicitud ARCO+.' });
+            }
+
+            const cobro = await registrarCobro({
+                id_paciente: paciente.id_paciente,
+                id_rol: cita.turno?.id_rol,
+                fecha: fechaLocalISO(),
+                tarifa: cita.tarifa === 'reducida' ? 'reducida' : 'normal',
+                exonera: false,
+                observaciones: cita.observaciones_cobro || 'Pago de la cita registrado por Secretaría.',
+                id_cuenta: req.user?.id_cuenta
+            });
+            if (cobro.error) return res.status(400).json({ mensaje: cobro.error });
+
+            await cita.update({ abono: true, id_recaudacion: cobro.id_recaudacion });
+            return res.status(200).json({ result: `Pago registrado: $${cobro.valor}.`, valor: cobro.valor, code: '201' });
+        } catch (error) {
+            return res.status(500).json({ mensaje: 'No se pudo registrar el pago.', error: error.message });
+        }
+    },
+
     async marcarAtendida(req, res) {
         try {
             const { id } = req.params;

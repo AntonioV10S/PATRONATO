@@ -50,11 +50,18 @@
                 <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
                 <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
               </td>
-              <td class="text-center"><p-tag [value]="c.abono ? 'Sí' : 'No'" [severity]="c.abono ? 'success' : 'secondary'"></p-tag></td>
+              <td class="text-center"><p-tag [value]="c.exonerada ? 'Exonerada' : (c.abono ? 'Sí' : 'No')" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'secondary')"></p-tag></td>
               <td>
                 <div class="flex justify-content-center gap-2">
-                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar atendida" *ngIf="c.estado != 1" (click)="marcarAtendida(c)"></button>
-                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(c)"></button>
+                  <!-- Registrar pago: recién ahí el cobro se suma en Recaudación -->
+                  <button pButton pRipple icon="pi pi-dollar" class="p-button-rounded p-button-success" pTooltip="Registrar pago" aria-label="Registrar pago"
+                          *ngIf="esSecretaria && !c.abono && !c.exonerada" (click)="confirmarPago(c)"></button>
+                  <!-- Marcar atendida: solo el profesional (guardar la consulta también la marca) -->
+                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-info" pTooltip="Marcar atendida" aria-label="Marcar atendida"
+                          *ngIf="!esSecretaria && c.estado != 1" (click)="marcarAtendida(c)"></button>
+                  <!-- Solo se quita una cita pendiente y sin pago (p. ej. el paciente avisa que no vendrá) -->
+                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" pTooltip="Quitar cita (solo pendientes y sin pago)" aria-label="Quitar cita"
+                          *ngIf="c.estado != 1 && !c.abono" (click)="confirmarEliminar(c)"></button>
                 </div>
               </td>
             </tr>
@@ -99,11 +106,18 @@
                 <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
                 <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
               </td>
-              <td class="text-center"><p-tag [value]="c.abono ? 'Sí' : 'No'" [severity]="c.abono ? 'success' : 'secondary'"></p-tag></td>
+              <td class="text-center"><p-tag [value]="c.exonerada ? 'Exonerada' : (c.abono ? 'Sí' : 'No')" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'secondary')"></p-tag></td>
               <td>
                 <div class="flex justify-content-center gap-2">
-                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar atendida" *ngIf="c.estado != 1" (click)="marcarAtendida(c)"></button>
-                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(c)"></button>
+                  <!-- Registrar pago: recién ahí el cobro se suma en Recaudación -->
+                  <button pButton pRipple icon="pi pi-dollar" class="p-button-rounded p-button-success" pTooltip="Registrar pago" aria-label="Registrar pago"
+                          *ngIf="esSecretaria && !c.abono && !c.exonerada" (click)="confirmarPago(c)"></button>
+                  <!-- Marcar atendida: solo el profesional (guardar la consulta también la marca) -->
+                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-info" pTooltip="Marcar atendida" aria-label="Marcar atendida"
+                          *ngIf="!esSecretaria && c.estado != 1" (click)="marcarAtendida(c)"></button>
+                  <!-- Solo se quita una cita pendiente y sin pago (p. ej. el paciente avisa que no vendrá) -->
+                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" pTooltip="Quitar cita (solo pendientes y sin pago)" aria-label="Quitar cita"
+                          *ngIf="c.estado != 1 && !c.abono" (click)="confirmarEliminar(c)"></button>
                 </div>
               </td>
             </tr>
@@ -148,11 +162,18 @@
                 <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
                 <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
               </td>
-              <td class="text-center"><p-tag [value]="c.abono ? 'Sí' : 'No'" [severity]="c.abono ? 'success' : 'secondary'"></p-tag></td>
+              <td class="text-center"><p-tag [value]="c.exonerada ? 'Exonerada' : (c.abono ? 'Sí' : 'No')" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'secondary')"></p-tag></td>
               <td>
                 <div class="flex justify-content-center gap-2">
-                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar atendida" *ngIf="c.estado != 1" (click)="marcarAtendida(c)"></button>
-                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(c)"></button>
+                  <!-- Registrar pago: recién ahí el cobro se suma en Recaudación -->
+                  <button pButton pRipple icon="pi pi-dollar" class="p-button-rounded p-button-success" pTooltip="Registrar pago" aria-label="Registrar pago"
+                          *ngIf="esSecretaria && !c.abono && !c.exonerada" (click)="confirmarPago(c)"></button>
+                  <!-- Marcar atendida: solo el profesional (guardar la consulta también la marca) -->
+                  <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-info" pTooltip="Marcar atendida" aria-label="Marcar atendida"
+                          *ngIf="!esSecretaria && c.estado != 1" (click)="marcarAtendida(c)"></button>
+                  <!-- Solo se quita una cita pendiente y sin pago (p. ej. el paciente avisa que no vendrá) -->
+                  <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" pTooltip="Quitar cita (solo pendientes y sin pago)" aria-label="Quitar cita"
+                          *ngIf="c.estado != 1 && !c.abono" (click)="confirmarEliminar(c)"></button>
                 </div>
               </td>
             </tr>

@@ -12,6 +12,11 @@ export const CitaModel = sequelize.define(
     fecha: { type: DataTypes.DATEONLY, allowNull: false },
     estado: { type: DataTypes.STRING(191), allowNull: false },
     abono: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    // Cobro: se registra en Recaudación solo cuando el paciente paga.
+    tarifa: { type: DataTypes.STRING(20), defaultValue: 'normal' },
+    exonerada: { type: DataTypes.BOOLEAN, defaultValue: false },
+    observaciones_cobro: { type: DataTypes.STRING(191) },
+    id_recaudacion: { type: DataTypes.BIGINT },
   },
   {
     schema: "public",

@@ -140,7 +140,11 @@ ApiRouter.get('/citas/validar-hora/:fecha/:tipo', verificarToken, verificarRol([
 ApiRouter.get('/citas/validar-hora-user/:fecha/:tipo', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.validarHoraUser);
 ApiRouter.get('/citas/validar-existente/:cedula/:fechaActual', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.ValidarCita);
 ApiRouter.get('/citas/buscar-paciente/:ced', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.buscedu);
-ApiRouter.put('/citas/:id/atendida', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.marcarAtendida);
+// Marcar atendida: solo el profesional (además, guardar la consulta la marca
+// sola). Secretaría ya no puede dar por atendida una cita.
+ApiRouter.put('/citas/:id/atendida', verificarToken, verificarRol(['Medicina General', 'Rehabilitación Física']), CitaController.marcarAtendida);
+// Registrar el pago de una cita: recién ahí se suma en Recaudación.
+ApiRouter.put('/citas/:id/pago', verificarToken, verificarRol(['Secretaría']), CitaController.registrarPago);
 ApiRouter.get('/citas', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.index);
 ApiRouter.post('/citas', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.store);
 ApiRouter.get('/citas/:id', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.show);

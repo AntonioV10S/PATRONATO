@@ -62,6 +62,11 @@ export class CitaService {
 
   // Marca UNA cita (por su id). Antes se marcaban todas las citas de esa
   // cédula, incluidas las de días futuros.
+  // Registra que el paciente pagó la cita: recién ahí se suma en Recaudación.
+  registrarPago(idCita: number): Observable<any> {
+    return this.http.put<any>(`${this.url}/citas/${idCita}/pago`, {}).pipe(catchError(this.handleError));
+  }
+
   marcarAtendida(idCita: number): Observable<any> {
     return this.http.put<any>(`${this.url}/citas/${idCita}/atendida`, {}).pipe(catchError(this.handleError));
   }

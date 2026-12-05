@@ -262,6 +262,20 @@ export const PacienteController = {
         return res.status(400).json({ message: 'La cédula debe tener 10 dígitos.' });
       }
 
+      // La cédula no puede quedar repetida con la de OTRO paciente (al crear
+      // ya se comprobaba; al editar no, y dos fichas podían quedar con la
+      // misma cédula, mezclando sus citas y cobros).
+      if (req.body.cedula) {
+        const hashNuevo = CryptoService.calcularIndiceCiego(String(req.body.cedula).trim(), obtenerClavePersonal());
+        const otro = await PacienteModel.findOne({
+          where: { cedula_hash: hashNuevo, id_paciente: { [Op.ne]: paciente.id_paciente } },
+          attributes: ['id_paciente']
+        });
+        if (otro) {
+          return res.status(400).json({ message: 'Esa cédula ya pertenece a otro paciente registrado. Revise el número.' });
+        }
+      }
+
       const camposPersonales = cifrarCamposPersonales({
         cedula: req.body.cedula,
         telefono: req.body.telefono,

@@ -75,14 +75,18 @@
             <p-checkbox [(ngModel)]="exonerar" [binary]="true" inputId="exonerar" [disabled]="pacienteGad"></p-checkbox>
             <label for="exonerar">Exonerar de pago</label>
           </div>
-          <div class="flex align-items-center gap-2">
+          <div class="flex align-items-center gap-2" *ngIf="!exonerado">
             <p-checkbox [(ngModel)]="abono" [binary]="true" inputId="abono"></p-checkbox>
-            <label for="abono">El paciente abonó</label>
+            <label for="abono">El paciente pagó ahora</label>
           </div>
         </div>
+        <small class="block text-500 mt-2" *ngIf="!exonerado">
+          <i class="pi pi-info-circle mr-1"></i>El cobro se suma en Recaudación solo cuando el paciente paga. Si no paga ahora,
+          registre el pago después en «Mostrar Citas» con el botón del dólar.
+        </small>
       </div>
       <div *ngIf="cedula && !pacienteRegistrado && nombres" class="surface-100 border-round p-3 mb-4 text-sm">
-        <i class="pi pi-info-circle mr-2 text-primary"></i>El paciente no tiene ficha: la cita se agenda, pero el cobro se generará cuando se registre al paciente.
+        <i class="pi pi-info-circle mr-2 text-primary"></i>El paciente no tiene ficha: la cita se agenda; regístrelo en «Pacientes» para poder registrar su pago.
       </div>
 
       <div class="flex justify-content-end">

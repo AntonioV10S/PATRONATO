@@ -52,9 +52,10 @@
             </td>
             <td>
               <div class="flex justify-content-center gap-2">
-                <button pButton pRipple icon="pi pi-check" class="p-button-rounded p-button-success" pTooltip="Marcar como atendida" *ngIf="datos.estado != 1" (click)="marcarAtendida(datos)"></button>
-                <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-warning" (click)="editarCita(datos)"></button>
-                <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" (click)="confirmarEliminar(datos)"></button>
+                <!-- Secretaría no marca «atendida» (lo hace el profesional al guardar la consulta);
+                     una cita atendida o pagada no se modifica ni se quita. -->
+                <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-warning" pTooltip="Reprogramar" *ngIf="datos.estado != 1" (click)="editarCita(datos)"></button>
+                <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-danger" pTooltip="Quitar cita" *ngIf="datos.estado != 1 && !datos.abono" (click)="confirmarEliminar(datos)"></button>
               </div>
             </td>
           </tr>
@@ -94,7 +95,7 @@
             </div>
             <div class="field col-6">
               <label for="fechaCita">Fecha</label>
-              <input type="date" pInputText id="fechaCita" [(ngModel)]="fecha" (change)="cargarTurnos()" />
+              <input type="date" pInputText id="fechaCita" [min]="hoyISO" [(ngModel)]="fecha" (change)="cargarTurnos()" />
             </div>
           </div>
 

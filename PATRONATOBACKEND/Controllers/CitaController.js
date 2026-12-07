@@ -102,6 +102,42 @@ async function verificarCupoTurno(id_turno, fecha, idCitaExcluida = null) {
     return { turno };
 }
 
+// Un turno de HOY se considera vencido cuando empezó hace más de 30 minutos
+// (se deja ese margen para el paciente que llega sin cita y se le asigna el
+// turno que está en curso).
+const MARGEN_TURNO_MIN = 30;
+function turnoYaPaso(hora) {
+    const [h, m] = String(hora || '').split(':').map(Number);
+    if (Number.isNaN(h)) return false;
+    const { horas, minutos } = horaLocal();
+    return h * 60 + (m || 0) + MARGEN_TURNO_MIN < horas * 60 + minutos;
+}
+
+// Reglas de agenda que antes solo cuidaba la pantalla (y no siempre):
+//  - no se agenda ni se reprograma a una fecha pasada, ni a un horario de
+//    hoy que ya pasó;
+//  - un paciente no puede tener dos citas de la misma especialidad el mismo día.
+async function validarFechaYDuplicado(turno, fecha, cedula, idCitaExcluida = null) {
+    const hoy = fechaLocalISO();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) || fecha < hoy) {
+        return { status: 400, mensaje: 'No se puede agendar en una fecha pasada. Elija hoy o una fecha posterior.' };
+    }
+    if (fecha === hoy && turno?.hora && turnoYaPaso(turno.hora)) {
+        return { status: 400, mensaje: 'Ese horario de hoy ya pasó. Elija otro horario.' };
+    }
+    const { cedula_hash } = cifrarCedula(String(cedula).trim());
+    const where = { cedula_hash, fecha };
+    if (idCitaExcluida) where.id_cita = { [Op.ne]: idCitaExcluida };
+    const otra = await CitaModel.findOne({
+        where,
+        include: [{ model: TurnoModel, as: 'turno', where: { id_rol: turno.id_rol }, include: [{ model: RolModel, as: 'rol' }] }]
+    });
+    if (otra) {
+        return { status: 409, mensaje: `Este paciente ya tiene una cita de ${otra.turno?.rol?.rol || 'esa especialidad'} ese día (${otra.turno?.hora || ''}).`.replace(' ()', '') };
+    }
+    return null;
+}
+
 export const CitaController = {
     async index(req, res) {
         try {
@@ -174,6 +210,10 @@ export const CitaController = {
             const cupo = await verificarCupoTurno(id_turno, fecha);
             if (cupo.error) {
                 return res.status(409).json({ mensaje: cupo.error });
+            }
+            const reglaAgenda = await validarFechaYDuplicado(cupo.turno, fecha, cedula);
+            if (reglaAgenda) {
+                return res.status(reglaAgenda.status).json({ mensaje: reglaAgenda.mensaje });
             }
 
             const datosP = await buscarPacientePorCedula(cedula);
@@ -367,18 +407,13 @@ export const CitaController = {
             // Fecha y hora locales de Ecuador. Antes se convertía la hora local
             // a UTC con toISOString(), por lo que en la noche "hoy" pasaba a
             // ser el día siguiente y el filtro de turnos de hoy no se aplicaba.
-            const horaActual = horaLocal().horas + 1;
+            // Antes ambas ramas del if agregaban el turno, así que hoy se
+            // ofrecían también horarios que ya habían pasado.
             const fechaActualStr = fechaLocalISO();
 
             if (fecha === fechaActualStr) {
                 for (const item of turnoFiltrado) {
-                    const horaminDB = item.hora.split(':');
-                    const horaDB = parseInt(horaminDB[0]);
-
-                    if (horaActual <= horaDB) {
-                        turnoVal[posicion2] = item;
-                        posicion2++;
-                    } else {
+                    if (!turnoYaPaso(item.hora)) {
                         turnoVal[posicion2] = item;
                         posicion2++;
                     }
@@ -499,10 +534,17 @@ export const CitaController = {
             const datos = await CitaModel.findByPk(id);
 
             if (datos !== null) {
+                if (String(datos.estado) === '1') {
+                    return res.status(409).json({ mensaje: 'No se puede modificar una cita que ya fue atendida.' });
+                }
                 if (String(datos.id_turno) !== String(id_turno) || datos.fecha !== fecha) {
                     const cupo = await verificarCupoTurno(id_turno, fecha, id);
                     if (cupo.error) {
                         return res.status(409).json({ mensaje: cupo.error });
+                    }
+                    const reglaAgenda = await validarFechaYDuplicado(cupo.turno, fecha, cedula, id);
+                    if (reglaAgenda) {
+                        return res.status(reglaAgenda.status).json({ mensaje: reglaAgenda.mensaje });
                     }
                 }
 
@@ -621,10 +663,20 @@ export const CitaController = {
     async marcarAtendida(req, res) {
         try {
             const { id } = req.params;
-            const [actualizadas] = await CitaModel.update({ estado: '1' }, { where: { id_cita: id } });
-            if (!actualizadas) {
+            const cita = await CitaModel.findByPk(id, { include: [{ model: TurnoModel, as: 'turno', include: [{ model: RolModel, as: 'rol' }] }] });
+            if (!cita) {
                 return res.status(404).json({ mensaje: 'Cita no encontrada', code: '202' });
             }
+            // Cada profesional marca solo las citas de SU especialidad y solo
+            // las de hoy (no se puede dar por atendida una cita futura).
+            const especialidad = cita.turno?.rol?.rol;
+            if (req.user?.rol_nombre && especialidad && especialidad !== req.user.rol_nombre) {
+                return res.status(403).json({ mensaje: `Esta cita es de ${especialidad}; solo ese profesional puede marcarla como atendida.` });
+            }
+            if (cita.fecha !== fechaLocalISO()) {
+                return res.status(400).json({ mensaje: 'Solo se pueden marcar como atendidas las citas de hoy.' });
+            }
+            await cita.update({ estado: '1' });
             return res.status(200).json({ result: "Cita marcada como atendida", code: '201' });
         } catch (error) {
             return res.status(500).json({ error: error.message });

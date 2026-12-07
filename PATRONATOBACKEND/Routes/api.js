@@ -146,10 +146,10 @@ ApiRouter.put('/citas/:id/atendida', verificarToken, verificarRol(['Medicina Gen
 // Registrar el pago de una cita: recién ahí se suma en Recaudación.
 ApiRouter.put('/citas/:id/pago', verificarToken, verificarRol(['Secretaría']), CitaController.registrarPago);
 ApiRouter.get('/citas', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.index);
-ApiRouter.post('/citas', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.store);
+ApiRouter.post('/citas', verificarToken, verificarRol(['Secretaría']), CitaController.store);
 ApiRouter.get('/citas/:id', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.show);
-ApiRouter.put('/citas/:id', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.update);
-ApiRouter.delete('/citas/:id', verificarToken, verificarRol(['Secretaría', 'Medicina General', 'Rehabilitación Física']), CitaController.destroy);
+ApiRouter.put('/citas/:id', verificarToken, verificarRol(['Secretaría']), CitaController.update);
+ApiRouter.delete('/citas/:id', verificarToken, verificarRol(['Secretaría']), CitaController.destroy);
 
 
 // MÓDULO: CUENTAS, MÉDICOS Y ACCESOS (PRODUCCIÓN TOTAL - PROTECCIÓN ECC)

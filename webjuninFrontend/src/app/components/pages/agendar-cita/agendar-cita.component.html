@@ -43,7 +43,7 @@
           </div>
           <div class="field col-12 lg:col-4">
             <label for="fecha">Fecha de la cita</label>
-            <input type="date" pInputText id="fecha" [(ngModel)]="fecha" (change)="cargarTurnos()" />
+            <input type="date" pInputText id="fecha" [min]="hoyISO" [(ngModel)]="fecha" (change)="cargarTurnos()" />
           </div>
           <div class="field col-12 lg:col-4">
             <label for="horaCita">Hora de la cita</label>

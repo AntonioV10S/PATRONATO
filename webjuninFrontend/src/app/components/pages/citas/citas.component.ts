@@ -61,6 +61,8 @@ export class CitasComponent implements OnInit {
   nombres: string = '';
   cedula: string = '';
   fecha: string = '';
+  /** No se permiten citas en fechas pasadas. */
+  hoyISO: string = fechaLocalISO();
   especialidadSeleccionada: string = '';
   idTurnoSeleccionado: number | null = null;
   abono: boolean = false;

@@ -554,11 +554,15 @@ export const PDFController = {
             // Fila de totales
             dibujarCelda(doc, { x: x0, y, w: anchoNum + anchoNombres, h: 16, texto: 'TOTAL', fontSize: 8, color: COLOR_VERDE, align: 'center' });
             cx = x0 + anchoNum + anchoNombres;
+            // TOTAL[4] (n.º de atenciones) y TOTAL[34] (certificados) no tienen
+            // columna en el formato: antes se dibujaban igual y todos los totales
+            // siguientes quedaban corridos una o dos columnas.
+            const totalesColumnas = TOTAL.filter((_, i) => i !== 4 && i !== 34);
             let ti = 0;
             const columnasPorGrupo = grupos.map(g => g.labels.length);
             for (let gi = 0; gi < grupos.length; gi++) {
                 for (let c = 0; c < columnasPorGrupo[gi]; c++) {
-                    dibujarCelda(doc, { x: cx, y, w: anchoAngosta, h: 16, texto: TOTAL[ti], fontSize: 7, color: COLOR_VERDE });
+                    dibujarCelda(doc, { x: cx, y, w: anchoAngosta, h: 16, texto: totalesColumnas[ti], fontSize: 7, color: COLOR_VERDE });
                     cx += anchoAngosta; ti++;
                 }
                 if (grupos[gi].titulo === 'MORBILIDAD POR EDAD') cx += anchoDiagnostico; // hueco diagnóstico
@@ -724,10 +728,13 @@ export const PDFController = {
 
             dibujarCelda(doc, { x: x0, y, w: anchoNum + anchoNombres, h: 16, texto: 'TOTAL', fontSize: 8, color: COLOR_VERDE, align: 'center' });
             cx = x0 + anchoNum + anchoNombres;
+            // TOTAL[3] (n.º de atenciones) no tiene columna en el formato: antes se
+            // dibujaba igual y todos los totales siguientes quedaban corridos.
+            const totalesColumnas = TOTAL.filter((_, i) => i !== 3);
             let ti = 0;
             for (const g of grupos) {
                 for (let c = 0; c < g.labels.length; c++) {
-                    dibujarCelda(doc, { x: cx, y, w: anchoAngosta, h: 16, texto: TOTAL[ti], fontSize: 7, color: COLOR_VERDE });
+                    dibujarCelda(doc, { x: cx, y, w: anchoAngosta, h: 16, texto: totalesColumnas[ti], fontSize: 7, color: COLOR_VERDE });
                     cx += anchoAngosta; ti++;
                 }
                 if (g.titulo === 'EDAD') cx += anchoDiagnostico;

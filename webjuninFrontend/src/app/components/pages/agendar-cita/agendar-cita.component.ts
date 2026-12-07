@@ -15,6 +15,7 @@ import { MessageService } from 'primeng/api';
 import { Turno } from '../../../interface/Cita.interface';
 import { Rol } from '../../../interface/Cuenta.interface';
 import { CitaService } from '../../../layout/service/Patronato/cita.service';
+import { fechaLocalISO } from '../../../shared/utils/fecha';
 
 @Component({
   selector: 'app-agendar-cita',
@@ -29,6 +30,8 @@ export class AgendarCitaComponent implements OnInit {
   cedula: string = '';
   especialidadSeleccionada: string = '';
   fecha: string = '';
+  /** No se permiten citas en fechas pasadas. */
+  hoyISO: string = fechaLocalISO();
   idTurnoSeleccionado: number | null = null;
 
   especialidades: Rol[] = [];

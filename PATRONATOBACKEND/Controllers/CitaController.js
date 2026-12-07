@@ -3,7 +3,7 @@ import { CryptoService } from '../utils/cryptoService.js';
 import { descifrarPaciente } from './PacienteController.js';
 import { fechaLocalISO, horaLocal } from '../utils/fecha.js';
 import { Op } from 'sequelize';
-import { registrarCobro } from './RecaudacionController.js';
+import { registrarCobro, obtenerTarifas } from './RecaudacionController.js';
 import { RecaudacionModel } from '../Models/recaudacion.js';
 
 function obtenerClavePersonal() {
@@ -146,7 +146,13 @@ export const CitaController = {
             });
             const num_rows = datos.length;
             if (num_rows !== 0) {
-                return res.status(200).json({ result: await descifrarListaCitas(datos) });
+                // valor_cobro: cuánto debe cobrar Secretaría (0 si está exonerada).
+                const tarifas = await obtenerTarifas();
+                const lista = (await descifrarListaCitas(datos)).map((c) => ({
+                    ...c,
+                    valor_cobro: c.exonerada ? 0 : (tarifas[c.turno?.rol?.rol]?.[c.tarifa === 'reducida' ? 'reducida' : 'normal'] ?? null)
+                }));
+                return res.status(200).json({ result: lista });
             } else {
                 return res.status(200).json({ mensaje: "No hay registros", code: '202' });
             }

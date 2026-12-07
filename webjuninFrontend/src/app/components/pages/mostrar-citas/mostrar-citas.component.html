@@ -38,7 +38,7 @@
 
         <p-table [value]="citasMG" [loading]="cargando" responsiveLayout="scroll" [paginator]="true" [rows]="10">
           <ng-template pTemplate="header">
-            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Abonó</th><th class="text-center">Opciones</th></tr>
+            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Pago</th><th class="text-center">Opciones</th></tr>
           </ng-template>
           <ng-template pTemplate="body" let-c>
             <tr>
@@ -50,7 +50,7 @@
                 <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
                 <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
               </td>
-              <td class="text-center"><p-tag [value]="c.exonerada ? 'Exonerada' : (c.abono ? 'Sí' : 'No')" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'secondary')"></p-tag></td>
+              <td class="text-center"><p-tag [value]="etiquetaPago(c)" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'warning')"></p-tag></td>
               <td>
                 <div class="flex justify-content-center gap-2">
                   <!-- Registrar pago: recién ahí el cobro se suma en Recaudación -->
@@ -94,7 +94,7 @@
 
         <p-table [value]="citasRF" [loading]="cargando" responsiveLayout="scroll" [paginator]="true" [rows]="10">
           <ng-template pTemplate="header">
-            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Abonó</th><th class="text-center">Opciones</th></tr>
+            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Pago</th><th class="text-center">Opciones</th></tr>
           </ng-template>
           <ng-template pTemplate="body" let-c>
             <tr>
@@ -106,7 +106,7 @@
                 <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
                 <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
               </td>
-              <td class="text-center"><p-tag [value]="c.exonerada ? 'Exonerada' : (c.abono ? 'Sí' : 'No')" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'secondary')"></p-tag></td>
+              <td class="text-center"><p-tag [value]="etiquetaPago(c)" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'warning')"></p-tag></td>
               <td>
                 <div class="flex justify-content-center gap-2">
                   <!-- Registrar pago: recién ahí el cobro se suma en Recaudación -->
@@ -150,7 +150,7 @@
 
         <p-table [value]="citasTL" [loading]="cargando" responsiveLayout="scroll" [paginator]="true" [rows]="10">
           <ng-template pTemplate="header">
-            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Abonó</th><th class="text-center">Opciones</th></tr>
+            <tr><th>Nombres</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th class="text-center">Estado</th><th class="text-center">Pago</th><th class="text-center">Opciones</th></tr>
           </ng-template>
           <ng-template pTemplate="body" let-c>
             <tr>
@@ -162,7 +162,7 @@
                 <p-tag [value]="c.estado == 1 ? 'Atendida' : 'Pendiente'" [severity]="c.estado == 1 ? 'success' : 'warning'"></p-tag>
                 <p-tag *ngIf="!c.paciente_registrado" value="Sin ficha" severity="danger" styleClass="ml-1" pTooltip="La cédula aún no está registrada en Pacientes"></p-tag>
               </td>
-              <td class="text-center"><p-tag [value]="c.exonerada ? 'Exonerada' : (c.abono ? 'Sí' : 'No')" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'secondary')"></p-tag></td>
+              <td class="text-center"><p-tag [value]="etiquetaPago(c)" [severity]="c.exonerada ? 'info' : (c.abono ? 'success' : 'warning')"></p-tag></td>
               <td>
                 <div class="flex justify-content-center gap-2">
                   <!-- Registrar pago: recién ahí el cobro se suma en Recaudación -->

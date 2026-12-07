@@ -59,6 +59,14 @@ export class AgendarCitaComponent implements OnInit {
     ];
   }
 
+  /** Valor de la tarifa elegida, para que Secretaría sepa cuánto cobrar. */
+  get valorACobrar(): string | null {
+    const esRF = this.especialidadSeleccionada === 'Rehabilitación Física';
+    const codigo = (esRF ? 'RFV' : 'MGV') + (this.tarifa === 'reducida' ? '2' : '1');
+    const v = parseFloat(String(this.tarifas[codigo] ?? ''));
+    return Number.isNaN(v) ? null : v.toFixed(2);
+  }
+
   buscandoPaciente: boolean = false;
   cargandoTurnos: boolean = false;
   guardando: boolean = false;

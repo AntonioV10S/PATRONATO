@@ -62,9 +62,21 @@ export class MostrarCitasComponent implements OnInit {
     return this.authService.getRol() === 'Secretaría';
   }
 
+  /** Texto de la columna Pago: cuánto se cobró o cuánto falta cobrar. */
+  monto(c: Cita): string {
+    return c.valor_cobro != null ? '$' + Number(c.valor_cobro).toFixed(2) : '';
+  }
+
+  etiquetaPago(c: Cita): string {
+    if (c.exonerada) return 'Exonerada';
+    const m = this.monto(c);
+    return c.abono ? ('Pagó ' + m).trim() : (m ? 'Cobrar ' + m : 'Pendiente');
+  }
+
   confirmarPago(datos: Cita): void {
+    const m = this.monto(datos);
     this.confirmationService.confirm({
-      message: `¿Confirma que «${datos.nombres}» pagó esta cita? El cobro se sumará en Recaudación con la tarifa elegida al agendar.`,
+      message: `Cobre ${m || 'la tarifa'} a «${datos.nombres}» (tarifa ${datos.tarifa === 'reducida' ? 'reducida' : 'normal'}). ¿Confirma que ya pagó? El valor se sumará en Recaudación.`,
       header: 'Registrar pago',
       icon: 'pi pi-dollar',
       acceptLabel: 'Sí, pagó',

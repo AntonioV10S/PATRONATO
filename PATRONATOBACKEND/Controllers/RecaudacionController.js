@@ -16,6 +16,21 @@ const TARIFAS_POR_ESPECIALIDAD = {
     'Rehabilitación Física': { normal: 'RFV1', reducida: 'RFV2' }
 };
 
+// Valores vigentes de las tarifas, para mostrarle a Secretaría cuánto cobrar
+// en cada cita: { 'Medicina General': { normal: 3, reducida: 1.5 }, ... }.
+export async function obtenerTarifas() {
+    const resultado = {};
+    for (const [especialidad, codigos] of Object.entries(TARIFAS_POR_ESPECIALIDAD)) {
+        resultado[especialidad] = {};
+        for (const [tipo, codigo] of Object.entries(codigos)) {
+            const p = await ParametroModel.findOne({ where: { nombres: codigo, estado: true } });
+            const v = p ? parseFloat(p.valor) : NaN;
+            resultado[especialidad][tipo] = Number.isNaN(v) ? null : v;
+        }
+    }
+    return resultado;
+}
+
 // Registra un cobro. Lo usan la pantalla de Recaudación y el agendamiento de
 // citas (cobro automático), para que ambos apliquen exactamente las mismas
 // reglas:

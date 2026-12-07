@@ -22,5 +22,7 @@ export interface Cita {
   exonerada?: boolean;
   tarifa?: string;
   id_recaudacion?: number | null;
+  // Calculado por el backend: valor a cobrar según la tarifa (0 si exonerada).
+  valor_cobro?: number | null;
   turno?: Turno;
 }
